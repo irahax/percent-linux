@@ -53,16 +53,9 @@ Percent's identity uses a warm, restrained palette and an editorial layout langu
 
 The visual direction takes inspiration from the confidence and minimal presentation of projects such as **Ryoku**, while keeping Percent's own identity, interface, and implementation independent.
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><img src="https://placehold.co/72x42/E8DCC8/E8DCC8.png" alt="Warm cream" /><br /><code>#E8DCC8</code></td>
-      <td align="center"><img src="https://placehold.co/72x42/76513C/76513C.png" alt="Brown" /><br /><code>#76513C</code></td>
-      <td align="center"><img src="https://placehold.co/72x42/A47B54/A47B54.png" alt="Muted bronze" /><br /><code>#A47B54</code></td>
-      <td align="center"><img src="https://placehold.co/72x42/070606/070606.png" alt="Near black" /><br /><code>#070606</code></td>
-    </tr>
-  </table>
-</div>
+| Warm cream | Brown | Muted bronze | Near black |
+|:--:|:--:|:--:|:--:|
+| `#E8DCC8` | `#76513C` | `#A47B54` | `#070606` |
 
 ## The desktop
 
@@ -72,8 +65,8 @@ The desktop shell is being developed in-house, from the ground up. It is not a f
 
 The experience is being designed around a small set of connected components:
 
-- **Percent Bar** — a compact home for workspaces, search, time, notifications, and system controls.
-- **Percent Hub** — a central launcher and dashboard for applications, system actions, and useful information.
+- **Top bar** — a compact home for workspaces, search, time, notifications, and system controls.
+- **PercentHub** — a central launcher and dashboard for applications, system actions, and useful information.
 - **Dock** — an optional, configurable place for pinned and running applications.
 - **System controls** — a focused place for settings, appearance, and common actions.
 
@@ -105,7 +98,6 @@ The final selection and availability of these packages will depend on compatibil
 ## Under the hood
 
 - **Base:** Debian
-- **Desktop direction:** Wayland-first
 - **Shell:** Percent Shell, developed specifically for Percent
 - **Packaging:** Debian's package ecosystem during the early development phase
 

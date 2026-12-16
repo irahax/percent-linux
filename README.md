@@ -22,6 +22,21 @@
     <a href="https://github.com/irahax/percent-linux/commits/main">
       <img src="https://img.shields.io/github/last-commit/irahax/percent-linux/main?style=for-the-badge&logo=github&logoColor=E8DCC8&label=LAST%20COMMIT&labelColor=171311&color=76513C" alt="Last commit" />
     </a>
+    <a href="https://github.com/irahax/percent-linux/graphs/contributors">
+      <img src="https://img.shields.io/github/contributors/irahax/percent-linux?style=for-the-badge&logo=github&logoColor=E8DCC8&label=CONTRIBUTORS&labelColor=171311&color=A47B54" alt="Contributors" />
+    </a>
+    <a href="https://github.com/irahax/percent-linux/pulls">
+      <img src="https://img.shields.io/github/issues-pr/irahax/percent-linux?style=for-the-badge&logo=github&logoColor=E8DCC8&label=PULL%20REQUESTS&labelColor=171311&color=76513C" alt="Open pull requests" />
+    </a>
+    <a href="https://github.com/irahax/percent-linux/watchers">
+      <img src="https://img.shields.io/github/watchers/irahax/percent-linux?style=for-the-badge&logo=github&logoColor=E8DCC8&label=WATCHERS&labelColor=171311&color=A47B54" alt="Watchers" />
+    </a>
+    <a href="https://github.com/irahax/percent-linux">
+      <img src="https://img.shields.io/github/repo-size/irahax/percent-linux?style=for-the-badge&logo=github&logoColor=E8DCC8&label=REPO%20SIZE&labelColor=171311&color=76513C" alt="Repository size" />
+    </a>
+    <a href="https://github.com/irahax/percent-linux/commits/main">
+      <img src="https://img.shields.io/github/commit-activity/m/irahax/percent-linux?style=for-the-badge&logo=git&logoColor=E8DCC8&label=MONTHLY%20ACTIVITY&labelColor=171311&color=A47B54" alt="Monthly commit activity" />
+    </a>
   </p>
 
   <p>
@@ -148,10 +163,12 @@ The project takes inspiration from the visual confidence and presentation of **R
 
 | Color | Hex | Role |
 |:--|:--:|:--|
-| <span style="color:#E8DCC8">■</span> Warm cream | `#E8DCC8` | Light surfaces and primary text |
-| <span style="color:#76513C">■</span> Deep brown | `#76513C` | Structure and contrast |
-| <span style="color:#A47B54">■</span> Muted bronze | `#A47B54` | Accent and emphasis |
-| <span style="color:#070606">■</span> Near black | `#070606` | Dark surfaces and depth |
+| Color | Swatch | Hex | Role |
+|:--|:--:|:--:|:--|
+| Warm cream | <img src="https://img.shields.io/badge/-%20-E8DCC8?style=flat-square" alt="Warm cream swatch" /> | `#E8DCC8` | Light surfaces and primary text |
+| Deep brown | <img src="https://img.shields.io/badge/-%20-76513C?style=flat-square" alt="Deep brown swatch" /> | `#76513C` | Structure and contrast |
+| Muted bronze | <img src="https://img.shields.io/badge/-%20-A47B54?style=flat-square" alt="Muted bronze swatch" /> | `#A47B54` | Accent and emphasis |
+| Near black | <img src="https://img.shields.io/badge/-%20-070606?style=flat-square" alt="Near black swatch" /> | `#070606` | Dark surfaces and depth |
 
 ### Design language
 

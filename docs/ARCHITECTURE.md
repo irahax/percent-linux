@@ -6,9 +6,11 @@ Rose starts as a Debian 13 root filesystem with Percent release identity. Debian
 
 ## Kernel policy
 
-Percent selects the upstream **Linux 7.3 LTS** line as its target kernel, with a minimum initial stable baseline of **7.3.11** (current at the time this policy was recorded). The upstream project lists 7.3 as a longterm release with projected maintenance through October 2028. Linux 7.4 is reserved as an optional experimental line and is not the default.
+Percent's **standard/default kernel track** is upstream Linux **7.3 LTS stable**, initially pinned to 7.3.11. The upstream project lists 7.3 as a longterm release with projected maintenance through October 2028. Linux 7.4 is a separate experimental line and is disabled by default.
 
-This selection is recorded in `config/kernel.conf`. It is a target policy, not a claim that the current rootfs already runs Linux 7.3: the present bootstrap builder still installs Debian Trixie's `linux-image-amd64`. Replacing it requires a separately packaged, signed, reproducible kernel build plus initramfs, module, firmware, upgrade, and VM boot validation.
+The standard generic amd64 profile must target baseline x86-64 compatibility. It must not require x86-64-v3, AVX2, or other newer CPU features. Hardware-specific tuning and scheduler experiments are separate, measured follow-up work.
+
+This selection is recorded in `config/kernel.conf`. It is a selected build target, not a claim that the current rootfs already runs Linux 7.3: the bootstrap builder continues to install Debian Trixie's `linux-image-amd64` until Percent's kernel packages pass package inspection, module and initramfs checks, disposable-VM boot validation, and representative hardware tests. The known-good fallback must remain available until upgrade and rollback behavior is verified.
 
 ## Planned layers
 

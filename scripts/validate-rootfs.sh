@@ -33,7 +33,7 @@ required_paths=(
   etc/NetworkManager/conf.d/10-percent-dns.conf
   usr/share/keyrings/debian-archive-keyring.gpg etc/ssl/certs/ca-certificates.crt
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
-  usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl
+  usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl usr/bin/which
   etc/apt/sources.list.d/percent.sources etc/hostname etc/hosts
   etc/machine-id etc/locale.gen etc/default/locale etc/timezone
   etc/localtime etc/resolv.conf etc/systemd/system/default.target

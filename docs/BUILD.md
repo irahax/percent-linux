@@ -11,7 +11,7 @@ make validate
 make check
 ```
 
-This creates a configured Debian-based root filesystem. CI validates package states, enabled services, locale and resolver configuration, kernel/initramfs pairing, and selected runtime binaries. It also runs positive and negative validator fixtures. This is a root filesystem artifact, not a bootable installer or ISO.
+This creates a configured Debian-based root filesystem. CI validates every manifest package, dpkg consistency, systemd service enablement, locale and resolver configuration, archive-keyring trust, GRUB BIOS/UEFI modules, runtime binaries, and kernel/initramfs pairing. It also runs positive and negative validator fixtures. This is a root filesystem artifact, not a bootable installer or ISO.
 
 ## Percent kernel packages
 

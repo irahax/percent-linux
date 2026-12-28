@@ -112,10 +112,10 @@ EOF
   : > "$ROOTFS/var/lib/dpkg/info/$package.md5sums"
 done
 
-echo "Test 1/8: valid rootfs fixture must pass"
+echo "Test 1/9: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/8: broken resolver link must fail"
+echo "Test 2/9: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -125,14 +125,14 @@ fi
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "Test 3/8: missing initramfs must fail"
+echo "Test 3/9: missing initramfs must fail"
 rm "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a kernel without its initramfs." >&2
   exit 1
 fi
 
-echo "Test 4/8: missing required package must fail"
+echo "Test 4/9: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
 rm -f "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list" "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
@@ -145,7 +145,7 @@ mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
 
-echo "Test 5/8: missing Debian archive keyring must fail"
+echo "Test 5/9: missing Debian archive keyring must fail"
 mv "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" "$TMP_DIR/keyring.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without the Debian archive keyring." >&2
@@ -153,7 +153,15 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/keyring.backup" "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
 
-echo "Test 6/8: missing NetworkManager DNS integration must fail"
+echo "Test 6/9: missing CA bundle must fail"
+mv "$ROOTFS/etc/ssl/certs/ca-certificates.crt" "$TMP_DIR/ca.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a rootfs without its CA bundle." >&2
+  exit 1
+fi
+mv "$TMP_DIR/ca.backup" "$ROOTFS/etc/ssl/certs/ca-certificates.crt"
+
+echo "Test 7/9: missing NetworkManager DNS integration must fail"
 mv "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" "$TMP_DIR/dns.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted missing NetworkManager DNS integration." >&2
@@ -161,7 +169,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/dns.backup" "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
-echo "Test 7/8: duplicate APT source must fail"
+echo "Test 8/9: duplicate APT source must fail"
 cp "$ROOTFS/etc/apt/sources.list.d/percent.sources" "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted duplicate APT sources." >&2
@@ -169,7 +177,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 
-echo "Test 8/8: missing UEFI GRUB modules must fail"
+echo "Test 9/9: missing UEFI GRUB modules must fail"
 rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2

@@ -5,7 +5,7 @@
 Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space.
 
 ```sh
-sudo apt install debootstrap debian-archive-keyring make
+sudo apt install debootstrap debian-archive-keyring gpgv wget make
 make rootfs
 make validate
 make check

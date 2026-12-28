@@ -21,7 +21,7 @@ mkdir -p \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
-  "$ROOTFS/usr/share/keyrings" \
+  "$ROOTFS/usr/share/keyrings" "$ROOTFS/etc/ssl/certs" \
   "$ROOTFS/usr/lib/grub/i386-pc" "$ROOTFS/usr/lib/grub/x86_64-efi"
 touch "$ROOTFS/usr/lib/grub/i386-pc/core.mod" "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 
@@ -85,6 +85,7 @@ printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/locale"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/resolvectl"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/lib/systemd/systemd"
 printf 'test-keyring\n' > "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
+printf 'test-ca-bundle\n' > "$ROOTFS/etc/ssl/certs/ca-certificates.crt"
 chmod +x "$ROOTFS/bin/bash" "$ROOTFS/usr/sbin/NetworkManager" "$ROOTFS/usr/bin/apt-get" "$ROOTFS/usr/sbin/update-initramfs" "$ROOTFS/usr/sbin/grub-install" "$ROOTFS/usr/sbin/grub-mkconfig" "$ROOTFS/usr/bin/lsinitramfs" "$ROOTFS/usr/bin/locale" "$ROOTFS/usr/bin/resolvectl" "$ROOTFS/usr/lib/systemd/systemd"
 printf 'kernel-test\n' > "$ROOTFS/boot/vmlinuz-6.12.0-test"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"

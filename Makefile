@@ -26,5 +26,6 @@ check: check-base-manifests check-release-metadata test-rootfs-validator
 	bash -n scripts/validate-release-metadata.sh
 	bash -n scripts/test-rootfs-validator.sh
 	bash -n scripts/test-firstboot.sh
+	bash -n scripts/test-build-rootfs.sh
 	bash -n system/usr/lib/percent/firstboot-setup
 	python3 -m py_compile scripts/generate-sbom.py

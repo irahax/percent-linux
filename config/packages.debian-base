@@ -1,0 +1,71 @@
+# Percent Linux Rose 0.1 — Debian foundation package set
+# One Debian package name per line. Comments and blank lines are ignored.
+# These packages are supplied by Debian Trixie; do not put Percent-owned
+# packages in this manifest.
+
+# Package management and trust
+apt
+apt-utils
+ca-certificates
+debian-archive-keyring
+gnupg
+curl
+wget
+
+# Core userspace and administration
+bash
+coreutils
+dash
+findutils
+grep
+gzip
+hostname
+login
+passwd
+sudo
+util-linux
+procps
+psmisc
+less
+nano
+vim-tiny
+man-db
+locales
+tzdata
+
+# Init, device management and service supervision
+systemd
+systemd-sysv
+systemd-resolved
+systemd-timesyncd
+udev
+kmod
+dbus
+cron
+logrotate
+
+# Kernel and initramfs
+# Keep Debian's kernel as the safe bootstrap fallback until the Percent
+# kernel package has passed package, initramfs, VM and hardware validation.
+linux-image-amd64
+initramfs-tools
+zstd
+
+# Networking
+iproute2
+iputils-ping
+network-manager
+wpasupplicant
+wireless-regdb
+openssh-client
+
+# Hardware discovery and firmware
+pciutils
+usbutils
+firmware-linux-free
+firmware-misc-nonfree
+
+# Storage and filesystems
+e2fsprogs
+btrfs-progs
+dosfstools

@@ -11,7 +11,7 @@ OUT_DIR="${ROOT_DIR}/build/kernel-packages"
 JOBS="${PERCENT_KERNEL_JOBS:-2}"
 TAG="v${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}"
 
-for cmd in git make gcc bc bison flex openssl pahole dpkg-buildpackage dpkg-deb; do
+for cmd in git make gcc bc bison flex openssl pahole fakeroot dpkg-buildpackage dpkg-deb; do
   command -v "$cmd" >/dev/null || { echo "Missing build dependency: $cmd" >&2; exit 1; }
 done
 

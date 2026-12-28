@@ -19,7 +19,9 @@ make validate
 
 The build bootstraps Debian Trixie, installs the package set in `config/packages.base`, applies Percent release identity, configures the hostname, locale and UTC timezone, prepares a first-boot machine identity, and enables the base networking and time synchronization services.
 
-The base package set includes the Debian kernel metapackage, initramfs-tools, systemd, NetworkManager, storage utilities, hardware discovery tools, and available firmware packages. APT signature verification remains enabled.
+The current bootstrap package set installs Debian's `linux-image-amd64` with `initramfs-tools`. Percent's selected upstream kernel policy is Linux **7.3 LTS** (minimum stable baseline **7.3.11**), documented in `config/kernel.conf`. Linux 7.4 is reserved for optional experimental testing. The 7.3 selection is not yet the kernel installed by this builder; a dedicated signed package/build pipeline and boot validation are still required before switching the rootfs to it.
+
+APT signature verification remains enabled.
 
 ## Clean rebuild
 
@@ -33,6 +35,6 @@ make validate
 
 ## Current boundary
 
-This creates a configured, kernel-equipped root filesystem. It is not yet a bootable installer or ISO: bootloader configuration, partitioning, installer UX, and VM boot testing remain separate tasks. Never test an unverified image by installing it to a physical disk; use a disposable virtual machine first.
+This creates a configured, kernel-equipped Debian-based root filesystem. It is not yet a bootable installer or ISO: bootloader configuration, partitioning, installer UX, and VM boot testing remain separate tasks. Never test an unverified image by installing it to a physical disk; use a disposable virtual machine first.
 
 All build output stays under `build/`; the scripts do not repartition disks or install onto the build host.

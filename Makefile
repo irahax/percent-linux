@@ -1,4 +1,4 @@
-.PHONY: rootfs validate clean
+.PHONY: rootfs validate check
 
 rootfs:
 	sudo bash scripts/build-rootfs.sh
@@ -6,5 +6,6 @@ rootfs:
 validate:
 	bash scripts/validate-rootfs.sh
 
-clean:
-	rm -rf build/rootfs build/manifest.txt
+check:
+	bash -n scripts/build-rootfs.sh
+	bash -n scripts/validate-rootfs.sh

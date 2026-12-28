@@ -18,7 +18,7 @@ mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
-  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
+  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
   "$ROOTFS/usr/share/keyrings" "$ROOTFS/etc/ssl/certs" \
@@ -74,6 +74,8 @@ ln -s /lib/systemd/system/NetworkManager.service "$ROOTFS/etc/systemd/system/mul
 ln -s /lib/systemd/system/systemd-timesyncd.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service"
 ln -s /lib/systemd/system/systemd-resolved.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-resolved.service"
 ln -s /lib/systemd/systemd "$ROOTFS/sbin/init"
+ln -s /usr/bin/batcat "$ROOTFS/usr/local/bin/bat"
+ln -s /usr/bin/fdfind "$ROOTFS/usr/local/bin/fd"
 printf '#!/bin/sh\n' > "$ROOTFS/bin/bash"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/NetworkManager"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/apt-get"

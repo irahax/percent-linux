@@ -111,10 +111,14 @@ for package in "${manifest_packages[@]}"; do
   if [[ "$status" == "installed" ]]; then pass "package $package"; else fail "manifest package $package is not installed (status: ${status:-missing})"; fi
 done
 
-if dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1 | grep -q .; then
-  fail "dpkg reports unpacked or partially configured packages"
+if audit_output="$(dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1)"; then
+  if [[ -n "$audit_output" ]]; then
+    fail "dpkg reports inconsistent package state: $audit_output"
+  else
+    pass "dpkg package database has no pending configuration"
+  fi
 else
-  pass "dpkg package database has no pending configuration"
+  fail "dpkg audit command failed: $audit_output"
 fi
 
 if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.lock.tsv" ]]; then

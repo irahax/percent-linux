@@ -16,13 +16,14 @@ done
 
 mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
-  "$ROOTFS/etc/default" \
+  "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
   "$ROOTFS/usr/share/keyrings" \
   "$ROOTFS/usr/lib/grub/i386-pc" "$ROOTFS/usr/lib/grub/x86_64-efi"
+touch "$ROOTFS/usr/lib/grub/i386-pc/core.mod" "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 
 cat > "$ROOTFS/etc/os-release" <<'EOF'
 ID=percent
@@ -30,6 +31,11 @@ VERSION_CODENAME=astraea
 EOF
 cat > "$ROOTFS/etc/percent-release" <<'EOF'
 PERCENT_CODENAME="astraea"
+EOF
+cat > "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" <<'EOF'
+# Percent Linux DNS integration
+[main]
+dns=systemd-resolved
 EOF
 cat > "$ROOTFS/etc/default/grub" <<'EOF'
 GRUB_DEFAULT=0
@@ -101,10 +107,10 @@ Description: validator fixture
 EOF
 done
 
-echo "Test 1/5: valid rootfs fixture must pass"
+echo "Test 1/8: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/5: broken resolver link must fail"
+echo "Test 2/8: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -114,14 +120,14 @@ fi
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "Test 3/5: missing initramfs must fail"
+echo "Test 3/8: missing initramfs must fail"
 rm "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a kernel without its initramfs." >&2
   exit 1
 fi
 
-echo "Test 4/5: missing required package must fail"
+echo "Test 4/8: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
@@ -131,8 +137,32 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
 
-echo "Test 5/5: missing UEFI GRUB modules must fail"
-rmdir "$ROOTFS/usr/lib/grub/x86_64-efi"
+echo "Test 5/8: missing Debian archive keyring must fail"
+mv "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" "$TMP_DIR/keyring.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a rootfs without the Debian archive keyring." >&2
+  exit 1
+fi
+mv "$TMP_DIR/keyring.backup" "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
+
+echo "Test 6/8: missing NetworkManager DNS integration must fail"
+mv "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" "$TMP_DIR/dns.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted missing NetworkManager DNS integration." >&2
+  exit 1
+fi
+mv "$TMP_DIR/dns.backup" "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf"
+
+echo "Test 7/8: duplicate APT source must fail"
+cp "$ROOTFS/etc/apt/sources.list.d/percent.sources" "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted duplicate APT sources." >&2
+  exit 1
+fi
+rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
+
+echo "Test 8/8: missing UEFI GRUB modules must fail"
+rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2
   exit 1

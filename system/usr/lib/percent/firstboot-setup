@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+if [[ "$EUID" -ne 0 ]]; then
+  echo "Percent first-boot setup must run as root." >&2
+  exit 1
+fi
+
+PERCENT_ROOT="${PERCENT_FIRSTBOOT_ROOT:-}"
+case "$PERCENT_ROOT" in
+  ""|"/") PERCENT_ROOT="";;
+  /*) ;;
+  *)
+    echo "PERCENT_FIRSTBOOT_ROOT must be an absolute path." >&2
+    exit 1
+    ;;
+esac
+
+STATE_DIR="${PERCENT_ROOT}/var/lib/percent"
+COMPLETE_FILE="$STATE_DIR/firstboot-complete"
+MACHINE_ID_FILE="${PERCENT_ROOT}/etc/machine-id"
+created_username=""
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( status != 0 )) && [[ -n "$created_username" && ! -e "$COMPLETE_FILE" ]]; then
+    deluser --remove-home "$created_username" >/dev/null 2>&1 || true
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [[ -e "$COMPLETE_FILE" ]]; then
+  echo "Percent first-boot setup has already been completed."
+  exit 0
+fi
+
+if [[ ! -s "$MACHINE_ID_FILE" ]]; then
+  systemd-machine-id-setup --root="${PERCENT_ROOT:-/}"
+fi
+
+echo
+echo "Percent Linux first startup"
+echo "Create the first administrator account. The root account will remain locked."
+echo
+
+while true; do
+  read -r -p "Username: " username
+  if [[ ! "$username" =~ ^[a-z][a-z0-9_-]{0,31}$ ]]; then
+    echo "Use 1-32 lowercase letters, digits, underscores, or hyphens; start with a letter."
+    continue
+  fi
+  if [[ "$username" == "root" ]] || getent passwd "$username" >/dev/null 2>&1; then
+    echo "That username is reserved or already exists. Choose another."
+    continue
+  fi
+  break
+done
+
+read -r -p "Full name [${username}]: " full_name
+full_name="${full_name:-$username}"
+
+while true; do
+  IFS= read -r -s -p "Password (at least 12 characters): " password
+  printf '\n'
+  IFS= read -r -s -p "Confirm password: " password_confirm
+  printf '\n'
+
+  if (( ${#password} < 12 )); then
+    echo "Use a password with at least 12 characters."
+    unset password password_confirm
+    continue
+  fi
+  if [[ "$password" != "$password_confirm" ]]; then
+    echo "The passwords do not match."
+    unset password password_confirm
+    continue
+  fi
+  break
+done
+
+echo
+echo "Creating administrator account..."
+adduser --disabled-password --gecos "$full_name" --shell /bin/bash "$username"
+created_username="$username"
+usermod --append --groups sudo "$username"
+printf '%s:%s\n' "$username" "$password" | chpasswd
+unset password password_confirm
+passwd --lock root
+
+install -d -o root -g root -m 0755 "$STATE_DIR"
+marker_tmp="$COMPLETE_FILE.$$"
+printf 'username=%s\nsetup_version=1\n' "$username" > "$marker_tmp"
+chmod 0644 "$marker_tmp"
+mv -f "$marker_tmp" "$COMPLETE_FILE"
+created_username=""
+
+echo
+echo "First-boot setup is complete. Sign in as $username."

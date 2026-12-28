@@ -118,7 +118,7 @@ Exit criteria: a complete, recoverable Hyprland desktop session with working sys
 Priority: medium.
 
 - [ ] Create explicit desktop/application profiles separate from Base System.
-- [ ] Add btop to the intended desktop profile and verify it is installed by default in the desktop edition.
+- [x] Add btop to the default Debian base utility set; keep desktop-specific applications in a separate profile.
 - [ ] Package and validate the selected Maia and Kitty defaults.
 - [ ] Keep browser installation user-selected; validate sources, signatures, updates, and uninstall.
 - [ ] Implement optional office-suite installation with explicit consent.

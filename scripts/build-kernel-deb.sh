@@ -52,7 +52,7 @@ make -C "$SOURCE_DIR" x86_64_defconfig
   --enable WLAN \
   --enable CFG80211 \
   --enable MAC80211 \
-  --enable FIRMWARE_IN_KERNEL \
+  --enable FW_LOADER \
   --enable IKCONFIG \
   --enable IKCONFIG_PROC
 make -C "$SOURCE_DIR" olddefconfig

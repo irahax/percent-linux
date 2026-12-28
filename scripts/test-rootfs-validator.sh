@@ -81,10 +81,10 @@ Description: validator fixture
 EOF
 done
 
-echo "Test 1/3: valid rootfs fixture must pass"
+echo "Test 1/4: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/3: broken resolver link must fail"
+echo "Test 2/4: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then

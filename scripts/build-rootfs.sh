@@ -71,8 +71,8 @@ install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
 
 for virtual_fs in dev proc sys run; do
   mount --rbind "/$virtual_fs" "$TARGET/$virtual_fs"
-  mount --make-rslave "$TARGET/$virtual_fs"
   MOUNT_POINTS+=("$TARGET/$virtual_fs")
+  mount --make-rslave "$TARGET/$virtual_fs"
 done
 
 echo "Installing Debian foundation packages (${#DEBIAN_PACKAGES[@]})..."

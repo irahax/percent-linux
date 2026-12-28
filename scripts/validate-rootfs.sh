@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 ROOTFS="${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
 ROOTFS="$(cd -- "$ROOTFS" && pwd)"
@@ -76,15 +78,24 @@ grep -q '^Suites: trixie trixie-updates$' "$ROOTFS/etc/apt/sources.list.d/percen
 grep -q '^Suites: trixie-security$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "Debian security suite" || fail "Debian security suite"
 grep -q '^Components: main contrib non-free non-free-firmware$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "APT components" || fail "APT components"
 
-required_packages=(
-  apt apt-utils ca-certificates debian-archive-keyring
-  systemd systemd-sysv systemd-resolved systemd-timesyncd udev
-  linux-image-amd64 initramfs-tools network-manager locales tzdata
-  btrfs-progs e2fsprogs dosfstools
-)
-for package in "${required_packages[@]}"; do
+manifest_packages=()
+for manifest in "$PROJECT_ROOT/config/packages.debian-base" "$PROJECT_ROOT/config/packages.percent-base"; do
+  if [[ ! -f "$manifest" ]]; then
+    fail "package manifest missing: $manifest"
+    continue
+  fi
+  while IFS= read -r package; do
+    [[ -n "$package" ]] && manifest_packages+=("$package")
+  done < <(grep -Ev '^[[:space:]]*(#|$)' "$manifest" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+done
+
+for package in "${manifest_packages[@]}"; do
   status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)"
-  if [[ "$status" == "installed" ]]; then pass "package $package"; else fail "package $package is not installed (status: ${status:-missing})"; fi
+  if [[ "$status" == "installed" ]]; then
+    pass "package $package"
+  else
+    fail "manifest package $package is not installed (status: ${status:-missing})"
+  fi
 done
 
 if dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1 | grep -q .; then

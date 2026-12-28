@@ -13,8 +13,9 @@ PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
 MOUNT_POINTS=()
 
 cleanup_mounts() {
-  for mount_point in "${MOUNT_POINTS[@]:-}"; do
-    umount -R "$mount_point" 2>/dev/null || true
+  local index
+  for ((index=${#MOUNT_POINTS[@]}-1; index>=0; index--)); do
+    umount -R "${MOUNT_POINTS[index]}" 2>/dev/null || true
   done
 }
 trap cleanup_mounts EXIT
@@ -85,8 +86,13 @@ else
   echo "No separately packaged Percent components are selected yet."
 fi
 
-grep -q '^en_US.UTF-8 UTF-8
-rm -rf "$TARGET/var/lib/apt/lists/"*
+# Enable the locale before generating it; otherwise locale-gen has nothing to build.
+grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \
+  printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
+chroot "$TARGET" locale-gen
+printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
+printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
+ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
 
 : > "$TARGET/etc/machine-id"
 rm -f "$TARGET/var/lib/dbus/machine-id"
@@ -98,62 +104,14 @@ cat > "$TARGET/etc/hosts" <<'HOSTS'
 127.0.1.1 percent
 ::1 localhost ip6-localhost ip6-loopback
 HOSTS
-
-printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
-printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
-ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
 
 systemctl --root="$TARGET" enable NetworkManager.service
 systemctl --root="$TARGET" enable systemd-timesyncd.service
 systemctl --root="$TARGET" enable systemd-resolved.service
 ln -snf /run/systemd/resolve/stub-resolv.conf "$TARGET/etc/resolv.conf"
 
-mkdir -p "$ROOT_DIR/build"
-{
-  printf 'name=%s\n' "$PERCENT_NAME"
-  printf 'version=%s\n' "$PERCENT_VERSION"
-  printf 'codename=%s\n' "$PERCENT_CODENAME"
-  printf 'debian_suite=%s\n' "$DEBIAN_SUITE"
-  printf 'architecture=%s\n' "$ARCHITECTURE"
-  printf 'debian_base_package_count=%s\n' "${#DEBIAN_PACKAGES[@]}"
-  printf 'percent_base_package_count=%s\n' "${#PERCENT_PACKAGES[@]}"
-  printf 'kernel_package=%s\n' 'linux-image-amd64'
-  printf 'kernel_package_source=%s\n' 'debian-trixie'
-  printf 'kernel_target_policy=%s\n' "$PERCENT_KERNEL_POLICY"
-  printf 'kernel_target_version=%s\n' "$PERCENT_KERNEL_VERSION"
-  printf 'kernel_target_minimum_stable=%s\n' "$PERCENT_KERNEL_MINIMUM_STABLE"
-  printf 'kernel_target_status=%s\n' "$PERCENT_KERNEL_STATUS"
-  printf 'initramfs=%s\n' 'initramfs-tools'
-  printf 'built_at=%s\n' "$(date -u +%FT%TZ)"
-} > "$ROOT_DIR/build/manifest.txt"
-
-echo "Percent base root filesystem created at: $TARGET"
- "$TARGET/etc/locale.gen" || \
-  printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
-chroot "$TARGET" locale-gen
 chroot "$TARGET" apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
-
-: > "$TARGET/etc/machine-id"
-rm -f "$TARGET/var/lib/dbus/machine-id"
-ln -s /etc/machine-id "$TARGET/var/lib/dbus/machine-id"
-
-printf '%s\n' "percent" > "$TARGET/etc/hostname"
-cat > "$TARGET/etc/hosts" <<'HOSTS'
-127.0.0.1 localhost
-127.0.1.1 percent
-::1 localhost ip6-localhost ip6-loopback
-HOSTS
-
-grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \
-  printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
-printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
-printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
-ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
-
-systemctl --root="$TARGET" enable NetworkManager.service
-systemctl --root="$TARGET" enable systemd-timesyncd.service
-systemctl --root="$TARGET" enable systemd-resolved.service
 
 mkdir -p "$ROOT_DIR/build"
 {

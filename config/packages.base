@@ -35,6 +35,7 @@ tzdata
 systemd
 systemd-sysv
 systemd-resolved
+systemd-timesyncd
 udev
 kmod
 dbus

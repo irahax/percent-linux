@@ -60,4 +60,4 @@ firmware-misc-nonfree
 # Storage and filesystems
 e2fsprogs
 btrfs-progs
- dosfstools
+dosfstools

@@ -46,7 +46,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring
+          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring debian-archive-keyring
       - name: Build root filesystem
         run: sudo bash scripts/build-rootfs.sh
       - name: Validate root filesystem

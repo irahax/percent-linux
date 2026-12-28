@@ -73,7 +73,11 @@ jobs:
         run: |
           for image in build/rootfs/boot/initrd.img-*; do
             test -s "$image"
-            sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" | tee /tmp/percent-initramfs.list | grep -Eq '(^|/)init          done
+            listing="/tmp/percent-initramfs-${image##*/}.list"
+            sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" > "$listing"
+            grep -Eq '(^|/)init$' "$listing"
+            grep -Eq '(^|/)scripts/functions$' "$listing"
+          done
       - name: Verify package lock
         run: |
           test -s build/packages.lock.tsv
@@ -85,38 +89,6 @@ jobs:
       - name: Package build output
         run: |
           sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt packages.lock.tsv
-          sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
-          sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
-      - name: Upload rootfs artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: percent-astraea-0.1-rootfs-amd64
-          path: |
-            percent-astraea-rootfs-amd64.tar.gz
-            percent-astraea-rootfs-amd64.tar.gz.sha256
-          if-no-files-found: error
-          retention-days: 14
-
-            grep -Eq '(^|/)scripts/functions          done
-      - name: Package build output
-        run: |
-          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
-          sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
-          sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
-      - name: Upload rootfs artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: percent-astraea-0.1-rootfs-amd64
-          path: |
-            percent-astraea-rootfs-amd64.tar.gz
-            percent-astraea-rootfs-amd64.tar.gz.sha256
-          if-no-files-found: error
-          retention-days: 14
- /tmp/percent-initramfs.list
-          done
-      - name: Package build output
-        run: |
-          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
           sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
           sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
       - name: Upload rootfs artifact

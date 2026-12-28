@@ -18,8 +18,8 @@ required_paths=(
   bin/bash
   sbin/init
   usr/sbin/NetworkManager
-  usr/sbin/sshd
   usr/bin/apt-get
+  usr/sbin/update-initramfs
 )
 
 for path in "${required_paths[@]}"; do

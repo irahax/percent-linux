@@ -32,7 +32,7 @@ for path in "${required_paths[@]}"; do
 done
 
 grep -q '^ID=percent$' "$ROOTFS/etc/os-release" || failed=1
-grep -q '^VERSION_CODENAME=rose$' "$ROOTFS/etc/os-release" || failed=1
+grep -q '^VERSION_CODENAME=astraea$' "$ROOTFS/etc/os-release" || failed=1
 grep -q '^percent$' "$ROOTFS/etc/hostname" || failed=1
 [[ ! -s "$ROOTFS/etc/machine-id" ]] || {
   echo "[FAIL] machine-id must be generated on first boot"

@@ -1,0 +1,11 @@
+NAME="Percent Linux"
+PRETTY_NAME="Percent Linux 0.1 (Rose)"
+ID=percent
+ID_LIKE=debian
+VERSION="0.1"
+VERSION_ID="0.1"
+VERSION_CODENAME=rose
+DEBIAN_VERSION_FULL="13"
+HOME_URL="https://github.com/irahax/percent-linux"
+SUPPORT_URL="https://github.com/irahax/percent-linux/issues"
+BUG_REPORT_URL="https://github.com/irahax/percent-linux/issues"

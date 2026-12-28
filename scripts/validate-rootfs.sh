@@ -7,7 +7,7 @@ ROOTFS="${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
 ROOTFS="$(cd -- "$ROOTFS" && pwd)"
 
-for command_name in dpkg-query dpkg find readlink; do
+for command_name in dpkg-query dpkg find readlink python3; do
   command -v "$command_name" >/dev/null || {
     echo "Missing validator dependency: $command_name" >&2
     exit 2
@@ -123,16 +123,30 @@ else
   fail "dpkg audit command failed: $audit_output"
 fi
 
-if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.lock.tsv" ]]; then
-  if [[ -s "$PROJECT_ROOT/build/manifest.txt" && -s "$PROJECT_ROOT/build/packages.lock.tsv" ]]; then
+if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.lock.tsv" || -e "$PROJECT_ROOT/build/sbom.spdx.json" ]]; then
+  if [[ -s "$PROJECT_ROOT/build/manifest.txt" && -s "$PROJECT_ROOT/build/packages.lock.tsv" && -s "$PROJECT_ROOT/build/sbom.spdx.json" ]]; then
     expected_lock_sha="$(sed -n 's/^package_lock_sha256=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
     actual_lock_sha="$(sha256sum "$PROJECT_ROOT/build/packages.lock.tsv" | awk '{print $1}')"
     expected_lock_count="$(sed -n 's/^installed_package_count=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
     actual_lock_count="$(wc -l < "$PROJECT_ROOT/build/packages.lock.tsv" | tr -d ' ')"
     [[ -n "$expected_lock_sha" && "$expected_lock_sha" == "$actual_lock_sha" ]] && pass "installed package lock checksum" || fail "installed package lock checksum mismatch"
     [[ -n "$expected_lock_count" && "$expected_lock_count" == "$actual_lock_count" ]] && pass "installed package lock count" || fail "installed package lock count mismatch"
+    expected_sbom_sha="$(sed -n 's/^sbom_sha256=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
+    actual_sbom_sha="$(sha256sum "$PROJECT_ROOT/build/sbom.spdx.json" | awk '{print $1}')"
+    [[ -n "$expected_sbom_sha" && "$expected_sbom_sha" == "$actual_sbom_sha" ]] && pass "SBOM checksum" || fail "SBOM checksum mismatch"
+    # shellcheck disable=SC1091
+    source "$PROJECT_ROOT/config/release.conf"
+    if python3 "$PROJECT_ROOT/scripts/generate-sbom.py" \
+      --package-lock "$PROJECT_ROOT/build/packages.lock.tsv" \
+      --output "$PROJECT_ROOT/build/sbom.spdx.json" \
+      --name "$PERCENT_PRETTY_NAME $ARCHITECTURE Root Filesystem" \
+      --snapshot-id "$DEBIAN_SNAPSHOT_ID" --check; then
+      pass "SPDX package inventory matches installed package lock"
+    else
+      fail "SPDX package inventory validation"
+    fi
   else
-    fail "build manifest and package lock must both exist and be non-empty"
+    fail "build manifest, package lock, and SPDX SBOM must all exist and be non-empty"
   fi
 else
   pass "package lock checks skipped for isolated validator fixture"

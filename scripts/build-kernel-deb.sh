@@ -15,7 +15,10 @@ for cmd in git make gcc bc bison flex openssl pahole dpkg-buildpackage dpkg-deb;
   command -v "$cmd" >/dev/null || { echo "Missing build dependency: $cmd" >&2; exit 1; }
 done
 
-mkdir -p "$WORK_DIR" "$OUT_DIR"
+mkdir -p "$WORK_DIR"
+rm -rf "$OUT_DIR"
+mkdir -p "$OUT_DIR"
+find "$WORK_DIR" -maxdepth 1 -type f -name '*.deb' -delete
 if [[ ! -d "$SOURCE_DIR/.git" ]]; then
   git clone --filter=blob:none --no-checkout https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git "$SOURCE_DIR"
 fi
@@ -54,6 +57,26 @@ make -C "$SOURCE_DIR" x86_64_defconfig
   --enable IKCONFIG_PROC
 make -C "$SOURCE_DIR" olddefconfig
 
+# Fail closed if a required generic-kernel option was renamed, dropped, or
+# silently ignored by Kconfig. Keep the profile on baseline x86-64.
+required_config=(
+  CONFIG_64BIT=y
+  CONFIG_X86_64=y
+  CONFIG_MODULES=y
+  CONFIG_BLK_DEV_INITRD=y
+  CONFIG_DEVTMPFS=y
+  CONFIG_FW_LOADER=y
+  CONFIG_BTRFS_FS=y
+  CONFIG_EXT4_FS=y
+  CONFIG_EFI_STUB=y
+)
+for option in "${required_config[@]}"; do
+  if ! grep -qx "$option" "$SOURCE_DIR/.config"; then
+    echo "Required kernel configuration is missing: $option" >&2
+    exit 1
+  fi
+done
+
 make -C "$SOURCE_DIR" -j"$JOBS" bindeb-pkg LOCALVERSION=-percent KDEB_PKGVERSION="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent1"
 
 find "$WORK_DIR" -maxdepth 1 -type f -name '*.deb' -exec cp -f {} "$OUT_DIR/" \;
@@ -64,6 +87,16 @@ packages=("$OUT_DIR"/*.deb)
 (
   cd "$OUT_DIR"
   sha256sum ./*.deb > SHA256SUMS
-  dpkg-deb -f ./linux-image-*.deb Package Version Architecture
+  for package in ./*.deb; do
+    echo "Inspecting $package"
+    dpkg-deb --info "$package" >/dev/null
+    dpkg-deb -f "$package" Package Version Architecture
+  done
+  {
+    printf 'kernel_version=%s.%s\\n' "$PERCENT_KERNEL_VERSION" "${PERCENT_KERNEL_PATCHLEVEL:-11}"
+    printf 'source_tag=%s\\n' "$TAG"
+    printf 'architecture=amd64\\n'
+    printf 'profile=generic-baseline-x86-64\\n'
+  } > BUILD-INFO
 )
 echo "Percent kernel Debian packages are in: $OUT_DIR"

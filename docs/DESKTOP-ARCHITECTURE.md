@@ -10,8 +10,8 @@ The shell must not be tightly coupled to one compositor. Compositor-specific ope
 
 | Percent release | Supported session target |
 |---|---|
-| Rose 1.0.0 U N | Hyprland |
-| Rose 1.1.0 S N | Hyprland and Niri |
+| Astraea 1.0.0 U N | Hyprland |
+| Astraea 1.1.0 S N | Hyprland and Niri |
 | Future releases | Hyprland, Niri, MangoWM, AwesomeWM on Xorg |
 
 These are project targets, not claims that all sessions are implemented today.
@@ -28,11 +28,11 @@ The UI should consume a stable internal interface rather than call compositor-sp
 
 ### Hyprland
 
-Use the Hyprland IPC interfaces for compositor state and control. This is the first supported adapter for Rose 1.0.0.
+Use the Hyprland IPC interfaces for compositor state and control. This is the first supported adapter for Astraea 1.0.0.
 
 ### Niri
 
-Implement a separate adapter using Niri's documented IPC and event stream. Targeted for Rose 1.1.0.
+Implement a separate adapter using Niri's documented IPC and event stream. Targeted for Astraea 1.1.0.
 
 ### MangoWM
 

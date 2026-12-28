@@ -10,6 +10,7 @@ source "${ROOT_DIR}/config/kernel.conf"
 TARGET="${ROOT_DIR}/build/rootfs"
 DEBIAN_PACKAGE_FILE="${ROOT_DIR}/config/packages.debian-base"
 PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
+BUILD_SOURCE_TEMPLATE="${ROOT_DIR}/system/etc/apt/sources.list.d/percent-build.sources"
 KEYRING="/usr/share/keyrings/debian-archive-keyring.gpg"
 COMPONENTS="main,contrib,non-free,non-free-firmware"
 MOUNT_POINTS=()
@@ -36,13 +37,25 @@ if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2
   exit 1
 fi
-for command_name in debootstrap chroot mount umount mountpoint systemctl dpkg-query wget gpgv; do
+for command_name in debootstrap chroot mount umount mountpoint systemctl dpkg-query wget gpgv python3 date; do
   command -v "$command_name" >/dev/null || {
     echo "Missing build dependency: $command_name" >&2
     exit 1
   }
 done
 [[ -s "$KEYRING" ]] || { echo "Missing Debian archive keyring: $KEYRING" >&2; exit 1; }
+[[ "${DEBIAN_SNAPSHOT_ID:-}" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || {
+  echo "DEBIAN_SNAPSHOT_ID must use YYYYMMDDTHHMMSSZ in config/release.conf." >&2
+  exit 1
+}
+[[ -n "${DEBIAN_MIRROR:-}" && -n "${DEBIAN_SECURITY_MIRROR:-}" ]] || {
+  echo "Debian snapshot mirror URLs must be configured." >&2
+  exit 1
+}
+SNAPSHOT_MAIN_URI="${DEBIAN_MIRROR%/}/${DEBIAN_SNAPSHOT_ID}"
+SNAPSHOT_SECURITY_URI="${DEBIAN_SECURITY_MIRROR%/}/${DEBIAN_SNAPSHOT_ID}"
+SOURCE_DATE_EPOCH="$(date -u -d "${DEBIAN_SNAPSHOT_ID:0:8} ${DEBIAN_SNAPSHOT_ID:9:2}:${DEBIAN_SNAPSHOT_ID:11:2}:${DEBIAN_SNAPSHOT_ID:13:2} UTC" +%s)"
+SBOM_NAME="${PERCENT_PRETTY_NAME} ${ARCHITECTURE} Root Filesystem"
 
 for package_file in "$DEBIAN_PACKAGE_FILE" "$PERCENT_PACKAGE_FILE"; do
   [[ -f "$package_file" ]] || { echo "Missing package manifest: $package_file" >&2; exit 1; }
@@ -83,7 +96,7 @@ PERCENT_PACKAGES=("${REPLY[@]}")
 echo "Bootstrapping Debian ${DEBIAN_SUITE} for ${ARCHITECTURE}..."
 debootstrap --arch="$ARCHITECTURE" --variant=minbase --include=ca-certificates \
   --components="$COMPONENTS" --keyring="$KEYRING" \
-  "$DEBIAN_SUITE" "$TARGET" "$DEBIAN_MIRROR"
+  "$DEBIAN_SUITE" "$TARGET" "$SNAPSHOT_MAIN_URI"
 
 # Seed the target with the archive keyring used by its Signed-By source entry.
 install -D -m 0644 "$KEYRING" "$TARGET/usr/share/keyrings/debian-archive-keyring.gpg"
@@ -100,8 +113,11 @@ mkdir -p "$TARGET/etc/apt/sources.list.d"
 rm -f "$TARGET/etc/apt/sources.list"
 find "$TARGET/etc/apt/sources.list.d" -maxdepth 1 \
   \( -type f -o -type l \) \( -name "*.list" -o -name "*.sources" \) -delete
-install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
-  "$TARGET/etc/apt/sources.list.d/percent.sources"
+sed \
+  -e "s|@DEBIAN_MIRROR@|${DEBIAN_MIRROR%/}|g" \
+  -e "s|@DEBIAN_SECURITY_MIRROR@|${DEBIAN_SECURITY_MIRROR%/}|g" \
+  -e "s|@DEBIAN_SNAPSHOT_ID@|${DEBIAN_SNAPSHOT_ID}|g" \
+  "$BUILD_SOURCE_TEMPLATE" > "$TARGET/etc/apt/sources.list.d/percent-build.sources"
 
 # Keep maintainer scripts from starting services inside the build chroot.
 if [[ -e "$TARGET/usr/sbin/policy-rc.d" ]]; then
@@ -140,6 +156,11 @@ ln -sfn /usr/bin/fdfind "$TARGET/usr/local/bin/fd"
 
 rm -f "$TARGET/usr/sbin/policy-rc.d"
 
+# Keep the immutable build sources out of the installed operating system.
+rm -f "$TARGET/etc/apt/sources.list.d/percent-build.sources"
+install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
+  "$TARGET/etc/apt/sources.list.d/percent.sources"
+
 grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \
   printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
 chroot "$TARGET" locale-gen
@@ -169,6 +190,10 @@ dpkg-query --admindir="$TARGET/var/lib/dpkg" -W -f='${db:Status-Status}\n' apt |
   grep -qx 'installed'
 chroot "$TARGET" apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
+# Do not ship package-manager logs created only by the image build.
+if [[ -d "$TARGET/var/log" ]]; then
+  find "$TARGET/var/log" -type f -exec truncate -s 0 {} +
+fi
 
 mkdir -p "$ROOT_DIR/build"
 manifest_tmp="$ROOT_DIR/build/manifest.txt.tmp"
@@ -178,6 +203,12 @@ dpkg-query --admindir="$TARGET/var/lib/dpkg" -W \
   awk -F '\t' '$4 ~ /^ii/ { print }' | LC_ALL=C sort > "$package_lock_tmp"
 mv -f "$package_lock_tmp" "$ROOT_DIR/build/packages.lock.tsv"
 installed_package_count="$(wc -l < "$ROOT_DIR/build/packages.lock.tsv" | tr -d " ")"
+python3 "$ROOT_DIR/scripts/generate-sbom.py" \
+  --package-lock "$ROOT_DIR/build/packages.lock.tsv" \
+  --output "$ROOT_DIR/build/sbom.spdx.json" \
+  --name "$SBOM_NAME" \
+  --snapshot-id "$DEBIAN_SNAPSHOT_ID"
+sbom_sha256="$(sha256sum "$ROOT_DIR/build/sbom.spdx.json" | awk '{print $1}')"
 package_lock_sha256="$(sha256sum "$ROOT_DIR/build/packages.lock.tsv" | awk '{print $1}')"
 {
   printf 'name=%s\n' "$PERCENT_NAME"
@@ -185,9 +216,16 @@ package_lock_sha256="$(sha256sum "$ROOT_DIR/build/packages.lock.tsv" | awk '{pri
   printf 'version=%s\n' "$PERCENT_VERSION"
   printf 'codename=%s\n' "$PERCENT_CODENAME"
   printf 'debian_suite=%s\n' "$DEBIAN_SUITE"
-  printf 'debian_mirror=%s\n' "$DEBIAN_MIRROR"
+  printf 'debian_snapshot_id=%s\n' "$DEBIAN_SNAPSHOT_ID"
+  printf 'debian_snapshot_main_uri=%s\n' "$SNAPSHOT_MAIN_URI"
+  printf 'debian_snapshot_security_uri=%s\n' "$SNAPSHOT_SECURITY_URI"
+  printf 'runtime_debian_mirror=%s\n' 'https://deb.debian.org/debian'
+  printf 'runtime_debian_security_mirror=%s\n' 'https://security.debian.org/debian-security'
+  printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+  printf 'sbom_sha256=%s\n' "$sbom_sha256"
   printf 'architecture=%s\n' "$ARCHITECTURE"
-  printf 'apt_sources_sha256=%s\n' "$(sha256sum "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" | awk '{print $1}')"
+  printf 'runtime_apt_sources_sha256=%s\n' "$(sha256sum "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" | awk '{print $1}')"
+  printf 'build_apt_sources_template_sha256=%s\n' "$(sha256sum "$BUILD_SOURCE_TEMPLATE" | awk '{print $1}')"
   printf 'debian_manifest_sha256=%s\n' "$(sha256sum "$DEBIAN_PACKAGE_FILE" | awk '{print $1}')"
   printf 'percent_manifest_sha256=%s\n' "$(sha256sum "$PERCENT_PACKAGE_FILE" | awk '{print $1}')"
   printf 'os_release_sha256=%s\n' "$(sha256sum "$ROOT_DIR/system/etc/os-release" | awk '{print $1}')"
@@ -203,7 +241,6 @@ package_lock_sha256="$(sha256sum "$ROOT_DIR/build/packages.lock.tsv" | awk '{pri
   printf 'kernel_target_minimum_stable=%s\n' "$PERCENT_KERNEL_MINIMUM_STABLE"
   printf 'kernel_target_status=%s\n' "$PERCENT_KERNEL_STATUS"
   printf 'initramfs=%s\n' 'initramfs-tools'
-  printf 'built_at=%s\n' "$(date -u +%FT%TZ)"
 } > "$manifest_tmp"
 mv -f "$manifest_tmp" "$ROOT_DIR/build/manifest.txt"
 echo "Percent base root filesystem created at: $TARGET"

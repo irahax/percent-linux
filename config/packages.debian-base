@@ -51,6 +51,13 @@ linux-image-amd64
 initramfs-tools
 zstd
 
+# Bootloader tooling: ship BIOS and UEFI modules, but do not write to a disk
+# during rootfs construction. The platform-specific install happens later.
+grub-common
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+
 # Networking
 iproute2
 iputils-ping

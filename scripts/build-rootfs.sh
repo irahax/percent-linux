@@ -7,13 +7,21 @@ source "${ROOT_DIR}/config/release.conf"
 
 TARGET="${ROOT_DIR}/build/rootfs"
 PACKAGE_FILE="${ROOT_DIR}/config/packages.base"
+MOUNT_POINTS=()
+
+cleanup_mounts() {
+  for mount_point in "${MOUNT_POINTS[@]:-}"; do
+    umount -R "$mount_point" 2>/dev/null || true
+  done
+}
+trap cleanup_mounts EXIT
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2
   exit 1
 fi
 
-for command_name in debootstrap chroot; do
+for command_name in debootstrap chroot mount umount systemctl; do
   command -v "$command_name" >/dev/null || {
     echo "Missing build dependency: $command_name" >&2
     exit 1
@@ -21,7 +29,6 @@ for command_name in debootstrap chroot; do
 done
 
 [[ -s "$PACKAGE_FILE" ]] || { echo "Package list is empty: $PACKAGE_FILE" >&2; exit 1; }
-
 if [[ -d "$TARGET" ]] && [[ -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   echo "Refusing to overwrite a non-empty target: $TARGET" >&2
   echo "Remove build/rootfs explicitly before starting a clean build." >&2
@@ -40,9 +47,17 @@ install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-r
 install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
   "$TARGET/etc/apt/sources.list.d/percent.sources"
 
+# Kernel package scripts need access to the target's virtual filesystems.
+for virtual_fs in dev proc sys run; do
+  mount --rbind "/$virtual_fs" "$TARGET/$virtual_fs"
+  mount --make-rslave "$TARGET/$virtual_fs"
+  MOUNT_POINTS+=("$TARGET/$virtual_fs")
+done
+
 echo "Installing Percent base packages..."
 chroot "$TARGET" apt-get update
 chroot "$TARGET" apt-get install -y --no-install-recommends "${PACKAGES[@]}"
+chroot "$TARGET" locale-gen
 chroot "$TARGET" apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
 
@@ -52,24 +67,22 @@ rm -f "$TARGET/var/lib/dbus/machine-id"
 ln -s /etc/machine-id "$TARGET/var/lib/dbus/machine-id"
 
 printf '%s\n' "percent" > "$TARGET/etc/hostname"
-install -D -m 0644 /dev/null "$TARGET/etc/hosts"
 cat > "$TARGET/etc/hosts" <<'HOSTS'
 127.0.0.1 localhost
 127.0.1.1 percent
 ::1 localhost ip6-localhost ip6-loopback
 HOSTS
 
-install -D -m 0644 /dev/null "$TARGET/etc/locale.gen"
 grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \
   printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
 printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
 printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
 ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
 
-# Enable essential services in the target without starting them on the builder.
-chroot "$TARGET" systemctl enable NetworkManager.service
-chroot "$TARGET" systemctl enable systemd-timesyncd.service
-chroot "$TARGET" systemctl enable systemd-resolved.service
+# Offline enablement writes unit symlinks without starting target services.
+systemctl --root="$TARGET" enable NetworkManager.service
+systemctl --root="$TARGET" enable systemd-timesyncd.service
+systemctl --root="$TARGET" enable systemd-resolved.service
 
 mkdir -p "$ROOT_DIR/build"
 {

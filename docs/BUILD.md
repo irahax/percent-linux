@@ -5,12 +5,13 @@
 Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space.
 
 ```sh
-sudo apt install debootstrap make
+sudo apt install debootstrap debian-archive-keyring make
 make rootfs
 make validate
+make check
 ```
 
-This creates a configured Debian-based root filesystem. It is not yet a bootable installer or ISO.
+This creates a configured Debian-based root filesystem. CI validates package states, enabled services, locale and resolver configuration, kernel/initramfs pairing, and selected runtime binaries. It also runs positive and negative validator fixtures. This is a root filesystem artifact, not a bootable installer or ISO.
 
 ## Percent kernel packages
 

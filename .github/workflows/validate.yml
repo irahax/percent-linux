@@ -31,6 +31,8 @@ jobs:
           test -s docs/BASE-SYSTEM.md
           test -s system/etc/os-release
           test -s scripts/build-rootfs.sh
+          test -s scripts/validate-release-metadata.sh
+          test -s docs/IMPLEMENTATION-ROADMAP.md
           test -s scripts/validate-rootfs.sh
 
   build-rootfs:

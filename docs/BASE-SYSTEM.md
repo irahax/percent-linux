@@ -30,12 +30,13 @@ Percent configuration files and rootfs integration can be developed before every
 
 The rootfs builder:
 
-1. bootstraps Debian Trixie with debootstrap;
-2. installs the Debian foundation and general utility manifest;
+1. bootstraps Debian Trixie from a pinned `snapshot.debian.org` archive state;
+2. installs the Debian foundation and general utility manifest using build-only snapshot APT sources;
 3. installs Percent-owned packages if the Percent manifest is non-empty;
-4. adds Debian command-name compatibility links and applies Percent release identity and initial system configuration;
-5. records package counts, the kernel fallback, the configured Debian mirror, source/manifest/release-file hashes, and a sorted inventory of every installed package with its exact version, architecture, and dpkg state;
-6. leaves `/etc/machine-id` empty for first boot and enables the network and time services without starting them inside the build chroot.
+4. adds Debian command-name compatibility links, installs the first-boot setup service, and applies Percent release identity and initial system configuration;
+5. replaces temporary snapshot sources with the normal live Debian Trixie sources before finalizing the installed rootfs;
+6. records package counts, the kernel fallback, snapshot/source/manifest/release hashes, an exact sorted dpkg package lock, and an SPDX 2.3 package-level SBOM;
+7. leaves `/etc/machine-id` empty and enables first-boot, network, resolver, and time services without starting them inside the build chroot.
 
 Run:
 

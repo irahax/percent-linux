@@ -37,6 +37,7 @@ Percent is not classified as a rolling-release, stable-release, or hybrid-releas
 - [System updates and rollback](docs/SYSTEM-UPDATES-AND-ROLLBACK.md)
 - [Default applications](docs/DEFAULT-APPLICATIONS.md)
 - [Desktop architecture](docs/DESKTOP-ARCHITECTURE.md)
+- [Implementation roadmap and release gates](docs/IMPLEMENTATION-ROADMAP.md)
 
 ## Quick start
 

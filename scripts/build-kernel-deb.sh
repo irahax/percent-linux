@@ -36,6 +36,7 @@ git -C "$SOURCE_DIR" checkout --detach "$TAG"
 SOURCE_COMMIT="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
 TAG_COMMIT="$(git -C "$SOURCE_DIR" rev-parse "$TAG^{commit}")"
 [[ "$SOURCE_COMMIT" == "$TAG_COMMIT" ]] || { echo "Checked-out source does not match the requested release tag." >&2; exit 1; }
+[[ "$SOURCE_COMMIT" == "$PERCENT_KERNEL_SOURCE_COMMIT" ]] || { echo "Upstream kernel commit differs from the pinned Percent source revision." >&2; exit 1; }
 SOURCE_DATE_EPOCH="$(git -C "$SOURCE_DIR" show -s --format=%ct HEAD)"
 
 make -C "$SOURCE_DIR" mrproper

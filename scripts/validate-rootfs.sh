@@ -39,9 +39,6 @@ required_paths=(
   etc/localtime
   etc/resolv.conf
   etc/systemd/system/default.target
-  etc/systemd/system/multi-user.target.wants/NetworkManager.service
-  etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service
-  etc/systemd/system/multi-user.target.wants/systemd-resolved.service
   bin/bash
   sbin/init
   usr/sbin/NetworkManager
@@ -62,6 +59,15 @@ require_link etc/localtime /usr/share/zoneinfo/Etc/UTC
 require_link var/lib/dbus/machine-id /etc/machine-id
 require_link etc/resolv.conf /run/systemd/resolve/stub-resolv.conf
 require_link etc/systemd/system/default.target /lib/systemd/system/multi-user.target
+for unit in NetworkManager.service systemd-timesyncd.service systemd-resolved.service; do
+  if find "$ROOTFS/etc/systemd/system" -type l \
+      \( -lname "/lib/systemd/system/$unit" -o -lname "/usr/lib/systemd/system/$unit" \) \
+      -print -quit | grep -q .; then
+    pass "enabled service $unit"
+  else
+    fail "service $unit is not enabled"
+  fi
+done
 
 [[ ! -s "$ROOTFS/etc/machine-id" ]] && pass "machine-id deferred to first boot" || fail "machine-id must be empty"
 [[ ! -e "$ROOTFS/usr/sbin/policy-rc.d" ]] && pass "temporary policy-rc.d removed" || fail "temporary policy-rc.d remains"

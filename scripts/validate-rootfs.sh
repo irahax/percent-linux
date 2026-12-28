@@ -31,6 +31,7 @@ require_link() {
 required_paths=(
   etc/os-release
   etc/percent-release
+  etc/default/grub
   etc/apt/sources.list.d/percent.sources
   etc/hostname
   etc/hosts
@@ -53,6 +54,8 @@ for path in "${required_paths[@]}"; do require_path "$path"; done
 grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "os-release ID"
 grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
 grep -qx 'PERCENT_CODENAME="astraea"' "$ROOTFS/etc/percent-release" && pass "Percent release codename" || fail "Percent release codename"
+grep -qx 'GRUB_DISTRIBUTOR="Percent Linux"' "$ROOTFS/etc/default/grub" && pass "GRUB distributor" || fail "GRUB distributor"
+grep -qx 'GRUB_DISABLE_OS_PROBER=true' "$ROOTFS/etc/default/grub" && pass "GRUB os-prober disabled by default" || fail "GRUB os-prober policy"
 grep -qx 'percent' "$ROOTFS/etc/hostname" && pass "hostname" || fail "hostname"
 grep -qx 'LANG=en_US.UTF-8' "$ROOTFS/etc/default/locale" && pass "default locale" || fail "default locale"
 grep -qx 'en_US.UTF-8 UTF-8' "$ROOTFS/etc/locale.gen" && pass "enabled locale" || fail "enabled locale"

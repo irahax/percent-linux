@@ -88,7 +88,9 @@ jobs:
           test "$expected_count" = "$actual_count"
       - name: Package build output
         run: |
-          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt packages.lock.tsv
+          # Normalize archive metadata so identical rootfs inputs produce identical tar/gzip streams.
+          sudo tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \
+            -C build -cf - rootfs manifest.txt packages.lock.tsv | gzip -n > percent-astraea-rootfs-amd64.tar.gz
           sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
           sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
       - name: Upload rootfs artifact

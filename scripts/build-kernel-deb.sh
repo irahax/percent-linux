@@ -44,7 +44,7 @@ bash "${ROOT_DIR}/scripts/validate-kernel-config.sh" "$SOURCE_DIR/.config"
 
 make -C "$SOURCE_DIR" -j"$JOBS" bindeb-pkg LOCALVERSION=-percent KDEB_PKGVERSION="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent1"
 
-find "$WORK_DIR" -maxdepth 1 -type f -name '*.deb' -exec cp -f {} "$OUT_DIR/" \\;
+find "$WORK_DIR" -maxdepth 1 -type f -name '*.deb' -exec cp -f {} "$OUT_DIR/" \;
 shopt -s nullglob
 packages=("$OUT_DIR"/*.deb)
 (("${#packages[@]}" > 0)) || { echo "Kernel build produced no Debian packages." >&2; exit 1; }
@@ -60,11 +60,11 @@ packages=("$OUT_DIR"/*.deb)
     dpkg-deb -f "$package" Package Version Architecture
   done
   {
-    printf 'kernel_version=%s.%s\\n' "$PERCENT_KERNEL_VERSION" "${PERCENT_KERNEL_PATCHLEVEL:-11}"
-    printf 'source_tag=%s\\n' "$TAG"
-    printf 'architecture=amd64\\n'
-    printf 'profile=generic-safe-optimized-x86-64\\n'
-    printf 'config_fragment_sha256=%s\\n' "$(awk '{print $1}' CONFIG-SHA256)"
+    printf 'kernel_version=%s.%s\n' "$PERCENT_KERNEL_VERSION" "${PERCENT_KERNEL_PATCHLEVEL:-11}"
+    printf 'source_tag=%s\n' "$TAG"
+    printf 'architecture=amd64\n'
+    printf 'profile=generic-safe-optimized-x86-64\n'
+    printf 'config_fragment_sha256=%s\n' "$(awk '{print $1}' CONFIG-SHA256)"
   } > BUILD-INFO
 )
 echo "Percent kernel Debian packages are in: $OUT_DIR"

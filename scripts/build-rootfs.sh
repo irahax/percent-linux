@@ -4,6 +4,8 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
 source "${ROOT_DIR}/config/release.conf"
+# shellcheck disable=SC1091
+source "${ROOT_DIR}/config/kernel.conf"
 
 TARGET="${ROOT_DIR}/build/rootfs"
 PACKAGE_FILE="${ROOT_DIR}/config/packages.base"
@@ -66,7 +68,7 @@ rm -rf "$TARGET/var/lib/apt/lists/"*
 rm -f "$TARGET/var/lib/dbus/machine-id"
 ln -s /etc/machine-id "$TARGET/var/lib/dbus/machine-id"
 
-printf '%s\n' "percent" > "$TARGET/etc/hostname"
+printf '%s\\n' "percent" > "$TARGET/etc/hostname"
 cat > "$TARGET/etc/hosts" <<'HOSTS'
 127.0.0.1 localhost
 127.0.1.1 percent
@@ -74,9 +76,9 @@ cat > "$TARGET/etc/hosts" <<'HOSTS'
 HOSTS
 
 grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \
-  printf '%s\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
-printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
-printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
+  printf '%s\\n' 'en_US.UTF-8 UTF-8' >> "$TARGET/etc/locale.gen"
+printf '%s\\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
+printf '%s\\n' 'Etc/UTC' > "$TARGET/etc/timezone"
 ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
 
 # Offline enablement writes unit symlinks without starting target services.
@@ -86,14 +88,19 @@ systemctl --root="$TARGET" enable systemd-resolved.service
 
 mkdir -p "$ROOT_DIR/build"
 {
-  printf 'name=%s\n' "$PERCENT_NAME"
-  printf 'version=%s\n' "$PERCENT_VERSION"
-  printf 'codename=%s\n' "$PERCENT_CODENAME"
-  printf 'debian_suite=%s\n' "$DEBIAN_SUITE"
-  printf 'architecture=%s\n' "$ARCHITECTURE"
-  printf 'kernel_package=%s\n' 'linux-image-amd64'
-  printf 'initramfs=%s\n' 'initramfs-tools'
-  printf 'built_at=%s\n' "$(date -u +%FT%TZ)"
+  printf 'name=%s\\n' "$PERCENT_NAME"
+  printf 'version=%s\\n' "$PERCENT_VERSION"
+  printf 'codename=%s\\n' "$PERCENT_CODENAME"
+  printf 'debian_suite=%s\\n' "$DEBIAN_SUITE"
+  printf 'architecture=%s\\n' "$ARCHITECTURE"
+  printf 'kernel_package=%s\\n' 'linux-image-amd64'
+  printf 'kernel_package_source=%s\\n' 'debian-trixie'
+  printf 'kernel_target_policy=%s\\n' "$PERCENT_KERNEL_POLICY"
+  printf 'kernel_target_version=%s\\n' "$PERCENT_KERNEL_VERSION"
+  printf 'kernel_target_minimum_stable=%s\\n' "$PERCENT_KERNEL_MINIMUM_STABLE"
+  printf 'kernel_target_status=%s\\n' "$PERCENT_KERNEL_STATUS"
+  printf 'initramfs=%s\\n' 'initramfs-tools'
+  printf 'built_at=%s\\n' "$(date -u +%FT%TZ)"
 } > "$ROOT_DIR/build/manifest.txt"
 
 echo "Percent base root filesystem created at: $TARGET"

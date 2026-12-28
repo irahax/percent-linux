@@ -25,3 +25,4 @@ check: check-base-manifests check-release-metadata test-rootfs-validator
 	bash -n scripts/validate-package-manifests.sh
 	bash -n scripts/validate-release-metadata.sh
 	bash -n scripts/test-rootfs-validator.sh
+	python3 -m py_compile scripts/generate-sbom.py

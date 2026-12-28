@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+PACKAGE_DIR="${1:-build/kernel-packages}"
+EXPECTED_VERSION="${2:-7.3.11-percent1}"
+
+for cmd in dpkg-deb qemu-system-x86_64 cpio gzip timeout; do
+  command -v "$cmd" >/dev/null || { echo "Missing boot-test dependency: $cmd" >&2; exit 2; }
+done
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/package" "$tmp/initramfs"/{bin,dev,proc,sys}
+
+image_package=""
+for package in "$PACKAGE_DIR"/*.deb; do
+  [[ -f "$package" ]] || continue
+  name="$(dpkg-deb -f "$package" Package)"
+  version="$(dpkg-deb -f "$package" Version)"
+  if [[ "$name" == linux-image-*percent* && "$version" == "$EXPECTED_VERSION" ]]; then
+    image_package="$package"
+    break
+  fi
+done
+[[ -n "$image_package" ]] || { echo "Matching Percent linux-image package not found." >&2; exit 1; }
+
+dpkg-deb -x "$image_package" "$tmp/package"
+kernel_image="$(find "$tmp/package/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -print -quit)"
+[[ -n "$kernel_image" ]] || { echo "Kernel image not found in package." >&2; exit 1; }
+
+busybox="$(command -v busybox)"
+cp "$busybox" "$tmp/initramfs/bin/busybox"
+ln -s busybox "$tmp/initramfs/bin/sh"
+cat > "$tmp/initramfs/init" <<'EOF'
+#!/bin/sh
+/bin/busybox mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+/bin/busybox mount -t proc proc /proc 2>/dev/null || true
+echo PERCENT_KERNEL_BOOT_OK > /dev/console
+/bin/busybox poweroff -f
+EOF
+chmod 0755 "$tmp/initramfs/init"
+sudo mknod -m 600 "$tmp/initramfs/dev/console" c 5 1
+sudo mknod -m 666 "$tmp/initramfs/dev/null" c 1 3
+(
+  cd "$tmp/initramfs"
+  find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 > "$tmp/initramfs.cpio.gz"
+)
+
+set +e
+timeout 60 qemu-system-x86_64 \
+  -machine q35 -cpu qemu64 -m 1024 -smp 2 \
+  -kernel "$kernel_image" -initrd "$tmp/initramfs.cpio.gz" \
+  -append "console=ttyS0 rdinit=/init panic=-1" \
+  -display none -serial stdio -monitor none -no-reboot \
+  > "$tmp/boot.log" 2>&1
+status=$?
+set -e
+
+cat "$tmp/boot.log"
+grep -q 'PERCENT_KERNEL_BOOT_OK' "$tmp/boot.log" || {
+  echo "Kernel did not reach the initramfs success marker (qemu exit: $status)." >&2
+  exit 1
+}
+echo "Percent kernel QEMU initramfs boot smoke test passed."

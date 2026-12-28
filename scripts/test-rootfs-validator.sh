@@ -19,7 +19,7 @@ mkdir -p \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
-  "$ROOTFS/var/lib/dpkg" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
+  "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
   "$ROOTFS/usr/share/keyrings" \
   "$ROOTFS/usr/lib/grub/i386-pc" "$ROOTFS/usr/lib/grub/x86_64-efi"
@@ -102,9 +102,12 @@ Package: $package
 Status: install ok installed
 Version: 1.0
 Architecture: amd64
+Maintainer: Percent Linux test fixture <tests@example.invalid>
 Description: validator fixture
 
 EOF
+  : > "$ROOTFS/var/lib/dpkg/info/$package.list"
+  : > "$ROOTFS/var/lib/dpkg/info/$package.md5sums"
 done
 
 echo "Test 1/8: valid rootfs fixture must pass"
@@ -130,12 +133,15 @@ fi
 echo "Test 4/8: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
+rm -f "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list" "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without the required kernel package." >&2
   exit 1
 fi
 mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
+: > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list"
+: > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
 
 echo "Test 5/8: missing Debian archive keyring must fail"
 mv "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" "$TMP_DIR/keyring.backup"

@@ -50,15 +50,15 @@ jobs:
         run: sudo bash scripts/validate-rootfs.sh
       - name: Package build output
         run: |
-          sudo tar --numeric-owner -C build -czf percent-rose-rootfs-amd64.tar.gz rootfs manifest.txt
-          sudo chown "$USER:$USER" percent-rose-rootfs-amd64.tar.gz
-          sha256sum percent-rose-rootfs-amd64.tar.gz > percent-rose-rootfs-amd64.tar.gz.sha256
+          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
+          sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
+          sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
       - name: Upload rootfs artifact
         uses: actions/upload-artifact@v4
         with:
-          name: percent-rose-0.1-rootfs-amd64
+          name: percent-astraea-0.1-rootfs-amd64
           path: |
-            percent-rose-rootfs-amd64.tar.gz
-            percent-rose-rootfs-amd64.tar.gz.sha256
+            percent-astraea-rootfs-amd64.tar.gz
+            percent-astraea-rootfs-amd64.tar.gz.sha256
           if-no-files-found: error
           retention-days: 14

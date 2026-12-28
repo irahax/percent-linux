@@ -70,7 +70,10 @@ openssh-client
 pciutils
 usbutils
 firmware-linux-free
-firmware-misc-nonfree
+firmware-linux-nonfree
+firmware-iwlwifi
+firmware-realtek
+intel-microcode
 
 # Storage and filesystems
 e2fsprogs

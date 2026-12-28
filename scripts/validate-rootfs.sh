@@ -1,10 +1,31 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOTFS="${1:-build/rootfs}"
+ROOTFS="\${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
+ROOTFS="$(cd -- "$ROOTFS" && pwd)"
+
+for command_name in dpkg-query dpkg find readlink; do
+  command -v "$command_name" >/dev/null || {
+    echo "Missing validator dependency: $command_name" >&2
+    exit 2
+  }
+done
 
 failed=0
+pass() { printf '[ OK ] %s\n' "$1"; }
+fail() { printf '[FAIL] %s\n' "$1" >&2; failed=1; }
+require_path() {
+  local path="$1"
+  if [[ -e "$ROOTFS/$path" || -L "$ROOTFS/$path" ]]; then pass "$path"; else fail "$path is missing"; fi
+}
+require_link() {
+  local path="$1" expected="$2" actual
+  if [[ ! -L "$ROOTFS/$path" ]]; then fail "$path is not a symlink"; return; fi
+  actual="$(readlink "$ROOTFS/$path")"
+  if [[ "$actual" == "$expected" ]]; then pass "$path -> $expected"; else fail "$path points to $actual (expected $expected)"; fi
+}
+
 required_paths=(
   etc/os-release
   etc/percent-release
@@ -17,67 +38,72 @@ required_paths=(
   etc/timezone
   etc/localtime
   etc/resolv.conf
+  etc/systemd/system/default.target
+  etc/systemd/system/multi-user.target.wants/NetworkManager.service
+  etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service
+  etc/systemd/system/multi-user.target.wants/systemd-resolved.service
   bin/bash
   sbin/init
   usr/sbin/NetworkManager
   usr/bin/apt-get
   usr/sbin/update-initramfs
+  var/lib/dpkg/status
 )
+for path in "\${required_paths[@]}"; do require_path "$path"; done
 
-for path in "${required_paths[@]}"; do
-  if [[ -e "$ROOTFS/$path" || -L "$ROOTFS/$path" ]]; then
-    printf '[ OK ] %s\n' "$path"
-  else
-    printf '[FAIL] %s\n' "$path"
-    failed=1
-  fi
-done
+grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "os-release ID"
+grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
+grep -qx 'PERCENT_CODENAME="astraea"' "$ROOTFS/etc/percent-release" && pass "Percent release codename" || fail "Percent release codename"
+grep -qx 'percent' "$ROOTFS/etc/hostname" && pass "hostname" || fail "hostname"
+grep -qx 'LANG=en_US.UTF-8' "$ROOTFS/etc/default/locale" && pass "default locale" || fail "default locale"
+grep -qx 'en_US.UTF-8 UTF-8' "$ROOTFS/etc/locale.gen" && pass "enabled locale" || fail "enabled locale"
+grep -qx 'Etc/UTC' "$ROOTFS/etc/timezone" && pass "timezone" || fail "timezone"
+require_link etc/localtime /usr/share/zoneinfo/Etc/UTC
+require_link var/lib/dbus/machine-id /etc/machine-id
+require_link etc/resolv.conf /run/systemd/resolve/stub-resolv.conf
+require_link etc/systemd/system/default.target /lib/systemd/system/multi-user.target
 
-grep -q '^ID=percent$' "$ROOTFS/etc/os-release" || { echo "[FAIL] os-release ID"; failed=1; }
-grep -q '^VERSION_CODENAME=astraea$' "$ROOTFS/etc/os-release" || { echo "[FAIL] Astraea codename"; failed=1; }
-grep -q '^PERCENT_CODENAME="astraea"$' "$ROOTFS/etc/percent-release" || { echo "[FAIL] percent-release codename"; failed=1; }
-grep -q '^percent$' "$ROOTFS/etc/hostname" || { echo "[FAIL] hostname"; failed=1; }
-grep -q '^LANG=en_US.UTF-8$' "$ROOTFS/etc/default/locale" || { echo "[FAIL] default locale"; failed=1; }
-grep -q '^en_US.UTF-8 UTF-8$' "$ROOTFS/etc/locale.gen" || { echo "[FAIL] locale is not enabled"; failed=1; }
-
-if [[ -L "$ROOTFS/etc/resolv.conf" ]]; then
-  target="$(readlink "$ROOTFS/etc/resolv.conf")"
-  [[ "$target" == "/run/systemd/resolve/stub-resolv.conf" ]] || {
-    echo "[FAIL] unexpected resolv.conf target: $target"
-    failed=1
-  }
-else
-  echo "[FAIL] resolv.conf is not linked to systemd-resolved"
-  failed=1
-fi
-
-[[ ! -s "$ROOTFS/etc/machine-id" ]] || {
-  echo "[FAIL] machine-id must be generated on first boot"
-  failed=1
-}
-
-command -v dpkg-query >/dev/null || { echo "[FAIL] dpkg-query is required to validate the target package database" >&2; exit 1; }
-[[ -d "$ROOTFS/var/lib/dpkg" ]] || { echo "[FAIL] target dpkg database is missing" >&2; exit 1; }
+[[ ! -s "$ROOTFS/etc/machine-id" ]] && pass "machine-id deferred to first boot" || fail "machine-id must be empty"
+[[ ! -e "$ROOTFS/usr/sbin/policy-rc.d" ]] && pass "temporary policy-rc.d removed" || fail "temporary policy-rc.d remains"
+[[ ! -e "$ROOTFS/etc/apt/sources.list" ]] && pass "single deb822 APT source configuration" || fail "legacy sources.list causes duplicate source configuration"
+grep -q '^Suites: trixie trixie-updates$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "Debian Trixie APT suites" || fail "Debian Trixie APT suites"
+grep -q '^Suites: trixie-security$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "Debian security suite" || fail "Debian security suite"
+grep -q '^Components: main contrib non-free non-free-firmware$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "APT components" || fail "APT components"
 
 required_packages=(
-    systemd systemd-sysv systemd-resolved systemd-timesyncd
-    linux-image-amd64 initramfs-tools network-manager locales
-    btrfs-progs apt ca-certificates
-  )
-for package in "${required_packages[@]}"; do
-    status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)"
-    if [[ "$status" == "installed" ]]; then
-      printf '[ OK ] package %s\n' "$package"
-    else
-      printf '[FAIL] package %s (status: %s)\n' "$package" "${status:-missing}"
-      failed=1
-    fi
+  apt apt-utils ca-certificates debian-archive-keyring
+  systemd systemd-sysv systemd-resolved systemd-timesyncd udev
+  linux-image-amd64 initramfs-tools network-manager locales tzdata
+  btrfs-progs e2fsprogs dosfstools
+)
+for package in "\${required_packages[@]}"; do
+  status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='\${db:Status-Status}' "$package" 2>/dev/null || true)"
+  if [[ "$status" == "installed" ]]; then pass "package $package"; else fail "package $package is not installed (status: \${status:-missing})"; fi
 done
 
-kernel_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
-initrd_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'initrd.img-*' 2>/dev/null | wc -l)"
-if (( kernel_count > 0 )); then echo "[ OK ] kernel image"; else echo "[FAIL] kernel image"; failed=1; fi
-if (( initrd_count > 0 )); then echo "[ OK ] initramfs image"; else echo "[FAIL] initramfs image"; failed=1; fi
+if dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1 | grep -q .; then
+  fail "dpkg reports unpacked or partially configured packages"
+else
+  pass "dpkg package database has no pending configuration"
+fi
+
+kernel_files=("$ROOTFS"/boot/vmlinuz-*)
+if [[ ! -e "\${kernel_files[0]}" ]]; then
+  fail "no kernel image in /boot"
+else
+  for kernel_file in "\${kernel_files[@]}"; do
+    [[ -f "$kernel_file" ]] || continue
+    version="\${kernel_file##*/vmlinuz-}"
+    initrd="$ROOTFS/boot/initrd.img-$version"
+    if [[ -s "$initrd" ]]; then pass "kernel and initramfs $version"; else fail "initramfs missing or empty for kernel $version"; fi
+  done
+fi
+
+if [[ -d "$ROOTFS/var/lib/apt/lists" ]] && find "$ROOTFS/var/lib/apt/lists" -mindepth 1 -type f -print -quit | grep -q .; then
+  fail "APT index files were not cleaned"
+else
+  pass "APT index cache cleaned"
+fi
 
 (( failed == 0 )) || exit 1
-echo "Percent Astraea base rootfs validation passed."
+echo "Percent Astraea rootfs validation passed."

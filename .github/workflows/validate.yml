@@ -84,6 +84,8 @@ jobs:
           sudo chroot build/rootfs /usr/lib/systemd/systemd --version
           sudo chroot build/rootfs /usr/sbin/NetworkManager --version
           sudo chroot build/rootfs /usr/bin/resolvectl --version
+          sudo chroot build/rootfs /usr/bin/systemd-analyze verify percent-firstboot.service
+          sudo chroot build/rootfs /usr/bin/getent group sudo
           sudo chroot build/rootfs /usr/bin/which bash
           test -s build/rootfs/etc/ssl/certs/ca-certificates.crt
           sudo chroot build/rootfs /usr/bin/locale -a | grep -qi en_US.utf8

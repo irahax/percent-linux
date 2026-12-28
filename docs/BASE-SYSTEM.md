@@ -34,7 +34,8 @@ The rootfs builder:
 2. installs the Debian foundation and general utility manifest;
 3. installs Percent-owned packages if the Percent manifest is non-empty;
 4. adds Debian command-name compatibility links and applies Percent release identity and initial system configuration;
-5. records package counts, the kernel fallback, and a versioned inventory of all installed packages with a SHA-256 checksum.
+5. records package counts, the kernel fallback, the configured Debian mirror, source/manifest/release-file hashes, and a sorted inventory of every installed package with its exact version, architecture, and dpkg state;
+6. leaves `/etc/machine-id` empty for first boot and enables the network and time services without starting them inside the build chroot.
 
 Run:
 
@@ -49,6 +50,18 @@ A complete rootfs build additionally requires a compatible Debian build host, ro
 make rootfs
 make validate
 ```
+
+## First-boot and account policy
+
+The build image contains no shared/default human login account and does not embed a password. The installer/first-boot workflow must create the first administrator account interactively, grant administrative access through the `sudo` group, and keep direct root login disabled for normal use. Until that workflow exists, the rootfs is a build artifact and must not be presented as ready for end-user login. The machine ID is intentionally empty in the image so each installed machine generates its own identity.
+
+## Firmware policy
+
+The default amd64 image enables Debian `main`, `contrib`, `non-free`, and `non-free-firmware` and includes the selected Debian firmware packages, including Intel microcode. This favors broad hardware support. Firmware remains Debian-provided and subject to each package's upstream redistribution terms; users must be able to review installed firmware packages and the release documentation must disclose the proprietary-firmware inclusion. A future installer should offer a firmware-restricted choice where practical.
+
+## Build traceability and reproducibility
+
+The package lock records exact installed package versions and architectures. The build manifest records hashes for the package manifests, APT source definition, and Percent release metadata. CI normalizes archive ordering, ownership, timestamps, and gzip headers. This makes the packaged artifact deterministic for identical build inputs; it does not yet make package resolution reproducible because the Debian repositories are rolling. A future release process must pin a dated Debian snapshot or an equivalent immutable repository state before claiming bit-for-bit reproducible rootfs builds.
 
 ## Current limitations
 

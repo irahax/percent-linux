@@ -6,7 +6,7 @@ Percent is a Debian 13-based Linux distribution project. Rose is the first repro
 
 ## Project status
 
-This repository provides a reproducible Debian-based root-filesystem bootstrap. It is **not yet a bootable ISO** and does not claim a production-ready installer, desktop, package manager, or rollback implementation.
+This repository provides a reproducible Debian-based root-filesystem bootstrap. It is **not yet a bootable ISO** and does not claim a production-ready installer, desktop, package manager, transactional updater, or rollback implementation.
 
 ## Base system layers
 
@@ -20,10 +20,23 @@ The rootfs builder installs the Debian foundation first, then installs Percent-o
 ## Design
 
 - Base: Debian 13 (Trixie), built with debootstrap.
-- Release model: hybrid stable base with an opt-in newer-package channel.
-- Filesystem target: Btrfs by default for future installed systems; ext4 remains available.
-- Package ecosystem: Debian packages, Aqua package manager (planned), and PUR recipes (separate repository).
-- Desktop: PercentShell (separate project/integration target).
+- Application versions: independently selected per application through the planned Aqua package manager; Percent does not impose a single distribution-wide package cadence.
+- System updates: intended to be explicit, reviewable transactions that do not require reinstalling the OS.
+- Recovery: native system generations and rollback are architectural goals; Btrfs is the preferred initial snapshot backend, with storage-aware retention and garbage collection required.
+- Package ecosystem: Debian packages, Aqua, and PUR recipes (separate repository).
+- Desktop: %Shell, a heavily customized Impasto fork, with compositor-specific adapters.
+
+Percent is not classified as a rolling-release, stable-release, or hybrid-release distribution. Release labels describe Percent releases; Aqua independently controls application version policies.
+
+## Documentation
+
+- [Base System](docs/BASE-SYSTEM.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Release and versioning policy](docs/RELEASE-AND-VERSIONING.md)
+- [Aqua per-application version policy](docs/AQUA-VERSION-POLICY.md)
+- [System updates and rollback](docs/SYSTEM-UPDATES-AND-ROLLBACK.md)
+- [Default applications](docs/DEFAULT-APPLICATIONS.md)
+- [Desktop architecture](docs/DESKTOP-ARCHITECTURE.md)
 
 ## Quick start
 
@@ -36,13 +49,13 @@ make rootfs
 make validate
 ```
 
-The root filesystem is created at `build/rootfs`. The builder writes only inside this repository's `build/` directory. See [docs/BUILD.md](docs/BUILD.md) and [docs/BASE-SYSTEM.md](docs/BASE-SYSTEM.md).
+The root filesystem is created at `build/rootfs`. The builder writes only inside this repository's `build/` directory. See [docs/BUILD.md](docs/BUILD.md).
 
 ## Repository layout
 
 - `config/`: release identity, kernel policy, and separate Debian/Percent package manifests.
 - `scripts/`: rootfs build and validation.
-- `docs/`: build and architecture notes.
+- `docs/`: build, release, application, desktop, and architecture notes.
 - `system/`: files installed into the target root filesystem.
 
 ## License

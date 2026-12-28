@@ -33,7 +33,7 @@ required_paths=(
   etc/NetworkManager/conf.d/10-percent-dns.conf
   usr/share/keyrings/debian-archive-keyring.gpg
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
-  usr/lib/systemd/systemd usr/bin/locale
+  usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl
   etc/apt/sources.list.d/percent.sources etc/hostname etc/hosts
   etc/machine-id etc/locale.gen etc/default/locale etc/timezone
   etc/localtime etc/resolv.conf etc/systemd/system/default.target
@@ -86,7 +86,7 @@ if [[ ! -e "$ROOTFS/etc/apt/sources.list" && ! -L "$ROOTFS/etc/apt/sources.list"
 else
   fail "legacy sources.list causes duplicate source configuration"
 fi
-mapfile -t apt_source_files < <(find "$ROOTFS/etc/apt" -maxdepth 2 -type f \
+mapfile -t apt_source_files < <(find "$ROOTFS/etc/apt" -maxdepth 2 \( -type f -o -type l \) \
   \( -name '*.list' -o -name '*.sources' -o -name 'sources.list' \) | sort)
 if [[ "${#apt_source_files[@]}" -eq 1 && "${apt_source_files[0]}" == "$ROOTFS/etc/apt/sources.list.d/percent.sources" ]]; then
   pass "exactly one reviewed deb822 APT source file"
@@ -115,6 +115,21 @@ if dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1 | grep -q .; then
   fail "dpkg reports unpacked or partially configured packages"
 else
   pass "dpkg package database has no pending configuration"
+fi
+
+if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.lock.tsv" ]]; then
+  if [[ -s "$PROJECT_ROOT/build/manifest.txt" && -s "$PROJECT_ROOT/build/packages.lock.tsv" ]]; then
+    expected_lock_sha="$(sed -n 's/^package_lock_sha256=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
+    actual_lock_sha="$(sha256sum "$PROJECT_ROOT/build/packages.lock.tsv" | awk '{print $1}')"
+    expected_lock_count="$(sed -n 's/^installed_package_count=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
+    actual_lock_count="$(wc -l < "$PROJECT_ROOT/build/packages.lock.tsv" | tr -d ' ')"
+    [[ -n "$expected_lock_sha" && "$expected_lock_sha" == "$actual_lock_sha" ]] && pass "installed package lock checksum" || fail "installed package lock checksum mismatch"
+    [[ -n "$expected_lock_count" && "$expected_lock_count" == "$actual_lock_count" ]] && pass "installed package lock count" || fail "installed package lock count mismatch"
+  else
+    fail "build manifest and package lock must both exist and be non-empty"
+  fi
+else
+  pass "package lock checks skipped for isolated validator fixture"
 fi
 
 kernel_files=("$ROOTFS"/boot/vmlinuz-*)

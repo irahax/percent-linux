@@ -20,6 +20,13 @@ required=(
   CONFIG_PSI=y
   CONFIG_CGROUPS=y
   CONFIG_MEMCG=y
+  CONFIG_ACPI=y
+  CONFIG_CPU_FREQ=y
+  CONFIG_CPU_IDLE=y
+  CONFIG_THERMAL=y
+  CONFIG_ATA=y
+  CONFIG_SCSI=y
+  CONFIG_USB=y
   CONFIG_ZRAM=m
   CONFIG_ZSMALLOC=m
 )
@@ -27,6 +34,25 @@ required=(
 for option in "${required[@]}"; do
   if ! grep -qx "$option" "$CONFIG_FILE"; then
     echo "Required Percent kernel option is missing or has the wrong value: $option" >&2
+    exit 1
+  fi
+done
+
+modules=(
+  CONFIG_SATA_AHCI=m
+  CONFIG_BLK_DEV_SD=m
+  CONFIG_NVME_CORE=m
+  CONFIG_BLK_DEV_NVME=m
+  CONFIG_USB_XHCI_HCD=m
+  CONFIG_USB_STORAGE=m
+  CONFIG_DRM=m
+  CONFIG_DRM_I915=m
+  CONFIG_DRM_RADEON=m
+)
+
+for option in "${modules[@]}"; do
+  if ! grep -qx "$option" "$CONFIG_FILE"; then
+    echo "Required Percent hardware module is missing or has the wrong value: $option" >&2
     exit 1
   fi
 done

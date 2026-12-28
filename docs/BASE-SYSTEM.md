@@ -8,7 +8,7 @@ The Base System is the smallest coherent operating-system foundation from which 
 
 ### Debian foundation
 
-`config/packages.debian-base` lists packages supplied by Debian Trixie. It currently provides the initial package manager, GNU/Linux userspace, systemd and device management, networking tools, hardware discovery, firmware packages, storage tools, initramfs tooling, and a Debian kernel fallback.
+`config/packages.debian-base` lists packages supplied by Debian Trixie. It provides the package manager, GNU/Linux userspace, systemd and device management, NetworkManager with systemd-resolved DNS integration, hardware discovery, AMD/ATI and common wireless firmware, Intel CPU microcode, storage tools, initramfs tooling, GRUB BIOS/UEFI modules, and a Debian kernel fallback.
 
 ### Percent-owned layer
 
@@ -24,7 +24,7 @@ The rootfs builder:
 2. installs the Debian foundation manifest;
 3. installs Percent-owned packages if the Percent manifest is non-empty;
 4. applies Percent release identity and initial system configuration;
-5. records both package counts and the kernel fallback in the build manifest.
+5. records package counts, the kernel fallback, and a versioned inventory of all installed packages with a SHA-256 checksum.
 
 Run:
 
@@ -43,6 +43,6 @@ make validate
 ## Current limitations
 
 - The Debian kernel remains the bootstrap fallback; Percent kernel integration is not yet validated.
-- GRUB integration and a bootable ISO are not implemented by this base milestone.
+- GRUB tooling and platform modules are included, but disk installation, final boot configuration, BIOS/UEFI boot tests, and a bootable ISO belong to the separate boot-system milestone.
 - Aqua, Percent Init, Percent Update, and Percent Hardware Tools are planned components, not installable packages yet.
 - An empty Percent package manifest is expected and valid.

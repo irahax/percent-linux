@@ -3,11 +3,14 @@ name: Percent Kernel Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "kernel/**"]
     paths:
       - "config/kernel.conf"
+      - "config/kernel-percent.config"
       - "kernel/**"
       - "scripts/build-kernel-deb.sh"
+      - "scripts/validate-kernel-config.sh"
+      - "scripts/test-kernel-config.sh"
       - ".github/workflows/kernel.yml"
 
 permissions:
@@ -31,6 +34,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential flex git libelf-dev libncurses-dev \
             libssl-dev openssl pahole dwarves fakeroot rsync xz-utils zstd
+      - name: Validate generic optimization profile
+        run: bash scripts/test-kernel-config.sh
       - name: Build Debian kernel packages
         env:
           PERCENT_KERNEL_JOBS: "2"
@@ -42,6 +47,7 @@ jobs:
           path: |
             build/kernel-packages/*.deb
             build/kernel-packages/SHA256SUMS
+            build/kernel-packages/CONFIG-SHA256
             build/kernel-packages/BUILD-INFO
           if-no-files-found: error
           retention-days: 30

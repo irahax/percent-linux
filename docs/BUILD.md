@@ -11,7 +11,7 @@ make validate
 make check
 ```
 
-This creates a configured Debian-based root filesystem. NetworkManager is explicitly integrated with systemd-resolved, and the builder replaces bootstrap APT entries with one reviewed deb822 source file. CI validates every manifest package, dpkg consistency, systemd service enablement, locale and DNS configuration, archive-keyring trust, GRUB BIOS/UEFI module files, runtime binaries, and kernel/initramfs contents. The build also records every installed package and version in `build/packages.lock.tsv`, with its checksum and package count in `build/manifest.txt`. Positive and negative validator fixtures run before the real build. This is a root filesystem artifact, not a bootable installer or ISO.
+This creates a configured Debian-based root filesystem. NetworkManager is explicitly integrated with systemd-resolved. CA certificates are seeded during debootstrap so the first HTTPS APT update has a trust store, and the builder replaces bootstrap APT entries with one reviewed deb822 source file. CI validates every manifest package, dpkg consistency, systemd service enablement, locale and DNS configuration, archive-keyring trust, GRUB BIOS/UEFI module files, runtime binaries, and kernel/initramfs contents. The build also records every installed package and version in `build/packages.lock.tsv`, with its checksum and package count in `build/manifest.txt`. Positive and negative validator fixtures run before the real build. This is a root filesystem artifact, not a bootable installer or ISO.
 
 ## Percent kernel packages
 

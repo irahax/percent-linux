@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check shell syntax
+      - name: Check shell syntax and test fixtures
         run: make check
       - name: Check required project files
         run: |
@@ -34,9 +34,10 @@ jobs:
           test -s scripts/validate-release-metadata.sh
           test -s docs/IMPLEMENTATION-ROADMAP.md
           test -s scripts/validate-rootfs.sh
+          test -s scripts/test-rootfs-validator.sh
 
   build-rootfs:
-    name: Build Debian-based Percent rootfs
+    name: Build and test Debian-based Percent rootfs
     needs: lint
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -46,12 +47,12 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring debian-archive-keyring
+          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring
       - name: Build root filesystem
         run: sudo bash scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo bash scripts/validate-rootfs.sh
-      - name: Verify installed runtime binaries
+      - name: Verify installed runtime binaries and package dependencies
         run: |
           sudo chroot build/rootfs /usr/lib/systemd/systemd --version
           sudo chroot build/rootfs /usr/sbin/NetworkManager --version
@@ -61,21 +62,7 @@ jobs:
         run: |
           for image in build/rootfs/boot/initrd.img-*; do
             test -s "$image"
-            sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" | grep -Eq '(^|/)init      - name: Package build output
-        run: |
-          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
-          sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
-          sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
-      - name: Upload rootfs artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: percent-astraea-0.1-rootfs-amd64
-          path: |
-            percent-astraea-rootfs-amd64.tar.gz
-            percent-astraea-rootfs-amd64.tar.gz.sha256
-          if-no-files-found: error
-          retention-days: 14
-
+            sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" | grep -Eq '(^|/)init$'
           done
       - name: Package build output
         run: |

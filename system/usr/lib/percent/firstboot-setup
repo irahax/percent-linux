@@ -85,8 +85,8 @@ done
 
 echo
 echo "Creating administrator account..."
-created_username="$username"
 adduser --disabled-password --gecos "$full_name" --shell /bin/bash "$username"
+created_username="$username"
 usermod --append --groups sudo "$username"
 printf '%s:%s\n' "$username" "$password" | chpasswd
 unset password password_confirm

@@ -6,7 +6,7 @@ Percent is a Debian 13-based Linux distribution project. Rose is the first repro
 
 ## Project status
 
-This repository currently provides the source layout and scripts for building a root filesystem. It is **not yet a bootable ISO** and does not claim a production-ready installer, desktop, package manager, or rollback implementation.
+This repository provides a reproducible root-filesystem bootstrap. It is **not yet a bootable ISO** and does not claim a production-ready installer, desktop, package manager, or rollback implementation.
 
 ## Design
 
@@ -18,13 +18,15 @@ This repository currently provides the source layout and scripts for building a 
 
 ## Quick start
 
-On a Debian 13 or Ubuntu build host with root privileges:
+On a Debian 13 or compatible Linux build host:
 
 ```sh
-sudo ./scripts/build-rootfs.sh
+sudo apt install debootstrap
+make rootfs
+make validate
 ```
 
-The script creates `build/rootfs` using debootstrap. It does not modify the host OS. See [docs/BUILD.md](docs/BUILD.md).
+The root filesystem is created at `build/rootfs`. The builder writes only inside this repository's `build/` directory. See [docs/BUILD.md](docs/BUILD.md).
 
 ## Repository layout
 

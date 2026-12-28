@@ -81,6 +81,9 @@ debootstrap --arch="$ARCHITECTURE" --variant=minbase \
   --components="$COMPONENTS" --keyring="$KEYRING" \
   "$DEBIAN_SUITE" "$TARGET" "$DEBIAN_MIRROR"
 
+# Seed the target with the archive keyring used by its Signed-By source entry.
+install -D -m 0644 "$KEYRING" "$TARGET/usr/share/keyrings/debian-archive-keyring.gpg"
+
 rm -f "$TARGET/etc/apt/sources.list"
 install -D -m 0644 "$ROOT_DIR/system/etc/os-release" "$TARGET/etc/os-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-release"

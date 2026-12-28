@@ -52,7 +52,7 @@ jobs:
       - name: Verify the builder refuses to overwrite existing data
         run: |
           mkdir -p build/rootfs
-          printf '%s\\n' 'keep-me' > build/rootfs/sentinel
+          printf '%s' 'keep-me' > build/rootfs/sentinel
           if sudo bash scripts/build-rootfs.sh; then
             echo 'Builder unexpectedly accepted a non-empty rootfs target.' >&2
             exit 1

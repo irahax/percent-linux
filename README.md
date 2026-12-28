@@ -1,8 +1,8 @@
 # Percent Linux
 
-**Rose 0.1** — *Patience is a virtue.*
+**Astraea 0.1** — *Patience is a virtue.*
 
-Percent is a Debian 13-based Linux distribution project. Rose is the first reproducible bootstrap milestone: a minimal Debian root filesystem customized with Percent identity, package metadata, and build tooling.
+Percent is a Debian 13-based Linux distribution project. Astraea is the first reproducible bootstrap milestone: a minimal Debian root filesystem customized with Percent identity, package metadata, and build tooling.
 
 ## Project status
 

@@ -62,4 +62,8 @@ Each desktop target needs:
 
 ## Current implementation status
 
-This is the target architecture. The current repository does not yet contain a complete %Shell implementation or working adapters for all listed environments.
+The separate `irahax/percent-shell` repository contains a substantial Quickshell UI and a Hyprland configuration. It is still under development and is not yet a verified Percent desktop package.
+
+Its current setup script and package manifests are Arch Linux-oriented (pacman/AUR). They are not a supported installation path on Percent's Debian base. Debian package mapping, Quickshell/Hyprland version compatibility, service integration, and a tested Percent session entry remain required before this shell can be shipped with Astraea.
+
+This document is the target architecture. Niri, MangoWM, and AwesomeWM/Xorg adapters are not claimed to be implemented.

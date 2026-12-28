@@ -20,7 +20,9 @@ mkdir -p \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
-  "$ROOTFS/boot"
+  "$ROOTFS/boot" \
+  "$ROOTFS/usr/share/keyrings" \
+  "$ROOTFS/usr/lib/grub/i386-pc" "$ROOTFS/usr/lib/grub/x86_64-efi"
 
 cat > "$ROOTFS/etc/os-release" <<'EOF'
 ID=percent
@@ -43,11 +45,13 @@ Types: deb
 URIs: https://deb.debian.org/debian
 Suites: trixie trixie-updates
 Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
 Types: deb
 URIs: https://security.debian.org/debian-security
 Suites: trixie-security
 Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 printf 'percent\n' > "$ROOTFS/etc/hostname"
 printf 'LANG=en_US.UTF-8\n' > "$ROOTFS/etc/default/locale"
@@ -68,7 +72,13 @@ printf '#!/bin/sh\n' > "$ROOTFS/bin/bash"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/NetworkManager"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/apt-get"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/update-initramfs"
-chmod +x "$ROOTFS/bin/bash" "$ROOTFS/usr/sbin/NetworkManager" "$ROOTFS/usr/bin/apt-get" "$ROOTFS/usr/sbin/update-initramfs"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/grub-install"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/grub-mkconfig"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/lsinitramfs"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/locale"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/lib/systemd/systemd"
+printf 'test-keyring\n' > "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
+chmod +x "$ROOTFS/bin/bash" "$ROOTFS/usr/sbin/NetworkManager" "$ROOTFS/usr/bin/apt-get" "$ROOTFS/usr/sbin/update-initramfs" "$ROOTFS/usr/sbin/grub-install" "$ROOTFS/usr/sbin/grub-mkconfig" "$ROOTFS/usr/bin/lsinitramfs" "$ROOTFS/usr/bin/locale" "$ROOTFS/usr/lib/systemd/systemd"
 printf 'kernel-test\n' > "$ROOTFS/boot/vmlinuz-6.12.0-test"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
 
@@ -111,7 +121,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 4/4: missing required package must fail"
+echo "Test 4/5: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
@@ -120,5 +130,12 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   exit 1
 fi
 mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
+
+echo "Test 5/5: missing UEFI GRUB modules must fail"
+rmdir "$ROOTFS/usr/lib/grub/x86_64-efi"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a rootfs without UEFI GRUB modules." >&2
+  exit 1
+fi
 
 echo "All rootfs validator tests passed."

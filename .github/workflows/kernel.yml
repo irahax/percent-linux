@@ -1,0 +1,46 @@
+name: Percent Kernel Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/kernel.conf"
+      - "kernel/**"
+      - "scripts/build-kernel-deb.sh"
+      - ".github/workflows/kernel.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: percent-kernel-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-kernel:
+    name: Build Linux ${{ vars.PERCENT_KERNEL_VERSION || '7.3.11' }} for amd64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex git libelf-dev libncurses-dev \
+            libssl-dev openssl pahole dwarves rsync xz-utils zstd
+      - name: Build Debian kernel packages
+        env:
+          PERCENT_KERNEL_JOBS: "2"
+        run: bash scripts/build-kernel-deb.sh
+      - name: Upload kernel packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: percent-kernel-7.3.11-amd64
+          path: |
+            build/kernel-packages/*.deb
+            build/kernel-packages/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

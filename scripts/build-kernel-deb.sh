@@ -93,10 +93,10 @@ packages=("$OUT_DIR"/*.deb)
     dpkg-deb -f "$package" Package Version Architecture
   done
   {
-    printf 'kernel_version=%s.%s\\n' "$PERCENT_KERNEL_VERSION" "${PERCENT_KERNEL_PATCHLEVEL:-11}"
-    printf 'source_tag=%s\\n' "$TAG"
-    printf 'architecture=amd64\\n'
-    printf 'profile=generic-baseline-x86-64\\n'
+    printf 'kernel_version=%s.%s\n' "$PERCENT_KERNEL_VERSION" "${PERCENT_KERNEL_PATCHLEVEL:-11}"
+    printf 'source_tag=%s\n' "$TAG"
+    printf 'architecture=amd64\n'
+    printf 'profile=generic-baseline-x86-64\n'
   } > BUILD-INFO
 )
 echo "Percent kernel Debian packages are in: $OUT_DIR"

@@ -35,6 +35,8 @@ jobs:
           test -s docs/IMPLEMENTATION-ROADMAP.md
           test -s scripts/validate-rootfs.sh
           test -s scripts/test-rootfs-validator.sh
+          test -s scripts/generate-sbom.py
+          test -s system/etc/apt/sources.list.d/percent-build.sources
           test -s system/etc/NetworkManager/conf.d/10-percent-dns.conf
 
   build-rootfs:
@@ -48,7 +50,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring gpgv wget
+          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring gpgv wget python3
       - name: Verify the builder refuses to overwrite existing data
         run: |
           mkdir -p build/rootfs
@@ -100,11 +102,17 @@ jobs:
           expected_count="$(sed -n 's/^installed_package_count=//p' build/manifest.txt)"
           actual_count="$(wc -l < build/packages.lock.tsv | tr -d ' ')"
           test "$expected_count" = "$actual_count"
+          source config/release.conf
+          python3 scripts/generate-sbom.py \
+            --package-lock build/packages.lock.tsv \
+            --output build/sbom.spdx.json \
+            --name "$PERCENT_PRETTY_NAME $ARCHITECTURE Root Filesystem" \
+            --snapshot-id "$DEBIAN_SNAPSHOT_ID" --check
       - name: Package build output
         run: |
           # Normalize archive metadata so identical rootfs inputs produce identical tar/gzip streams.
           sudo tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \
-            -C build -cf - rootfs manifest.txt packages.lock.tsv | gzip -n > percent-astraea-rootfs-amd64.tar.gz
+            -C build -cf - rootfs manifest.txt packages.lock.tsv sbom.spdx.json | gzip -n > percent-astraea-rootfs-amd64.tar.gz
           sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
           sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
       - name: Upload rootfs artifact

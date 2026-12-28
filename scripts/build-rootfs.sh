@@ -51,6 +51,10 @@ if [[ -L "$TARGET" ]]; then
   echo "Refusing to use a symlink as the rootfs target: $TARGET" >&2
   exit 1
 fi
+if mountpoint -q "$TARGET" 2>/dev/null; then
+  echo "Refusing to build over a mounted filesystem: $TARGET" >&2
+  exit 1
+fi
 if [[ -d "$TARGET" ]] && [[ -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   echo "Refusing to overwrite a non-empty target: $TARGET" >&2
   echo "Remove build/rootfs explicitly before starting a clean build." >&2

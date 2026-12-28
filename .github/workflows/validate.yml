@@ -36,6 +36,10 @@ jobs:
           test -s scripts/validate-rootfs.sh
           test -s scripts/test-rootfs-validator.sh
           test -s scripts/generate-sbom.py
+          test -s scripts/test-firstboot.sh
+          test -s scripts/test-build-rootfs.sh
+          test -s system/usr/lib/percent/firstboot-setup
+          test -s system/etc/systemd/system/percent-firstboot.service
           test -s system/etc/apt/sources.list.d/percent-build.sources
           test -s system/etc/NetworkManager/conf.d/10-percent-dns.conf
 
@@ -53,6 +57,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring gpgv wget python3
       - name: Test interactive first-boot account setup
         run: sudo bash scripts/test-firstboot.sh
+      - name: Test failed and interrupted build cleanup
+        run: sudo bash scripts/test-build-rootfs.sh
       - name: Verify the builder refuses to overwrite existing data
         run: |
           mkdir -p build/rootfs

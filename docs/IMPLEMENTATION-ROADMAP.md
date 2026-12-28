@@ -8,11 +8,15 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Separate Debian foundation and Percent-owned package manifests.
 - [x] Release metadata for Percent 0.1 (Astraea).
 - [x] Shell syntax and package-manifest validation.
+- [x] Cross-check release identity between build config, os-release, and Percent release metadata.
+- [x] Rootfs bootstrap configures the locale before generating it and links the system resolver to systemd-resolved.
+- [x] Kernel build script rejects missing baseline config options and removes stale package artifacts before building.
+- [x] Kernel artifacts include checksums and build provenance metadata.
 - [x] Rootfs validation script.
 - [x] Initial upstream kernel build script and CI workflow.
 - [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
-- [ ] Reproducible, successful rootfs build and artifact validation on CI.
-- [ ] Successful kernel package build and package inspection.
+- [ ] Reproducible, successful rootfs build and artifact validation on CI (latest run pending).
+- [ ] Successful kernel package build and package inspection (script hardened; build not yet verified).
 - [ ] Boot tests in virtual machines and on physical hardware.
 
 ## Milestone 1 — Base System completion
@@ -64,7 +68,8 @@ Exit criteria: a user can install Astraea onto a blank virtual disk and boot int
 
 Priority: high.
 
-- [ ] Define the CLI and machine-readable package/source metadata.
+- [x] Existing Aqua CLI provides an APT/dpkg frontend, package inspection, repository listing, and interactive transaction confirmation.
+- [ ] Define the expanded CLI and machine-readable metadata for cross-source per-application version policies.
 - [ ] Implement source adapters and repository trust policy.
 - [ ] Implement signature/checksum verification and key rotation.
 - [ ] Implement dependency solving, conflict detection, and transaction previews.
@@ -95,8 +100,9 @@ Exit criteria: a failed system update cannot replace the last known-good bootabl
 
 Priority: high, after install and boot are reliable.
 
-- [ ] Establish the %Shell source tree and license/provenance for the Impasto-derived code.
-- [ ] Build the shared Quickshell UI and its settings/theme system.
+- [x] Establish the separate %Shell source tree and document its Impasto-derived provenance and license.
+- [x] Existing %Shell repository contains a substantial Quickshell UI and Hyprland session configuration.
+- [ ] Verify and stabilize the shared Quickshell UI and its settings/theme system for Percent's Debian base.
 - [ ] Implement the Hyprland adapter for the first Astraea desktop target.
 - [ ] Implement session startup, logout, lock, idle, portals, audio, network, Bluetooth, and power integration.
 - [ ] Ensure Kitty and other terminals are independent of %Shell lifecycle.
@@ -129,6 +135,10 @@ Exit criteria: documented defaults match actual packages and each optional appli
 - [ ] Test upgrade paths between supported Percent releases.
 - [ ] Establish accessibility, localization, security, and performance test suites.
 - [ ] Publish release notes, known issues, hardware compatibility, and recovery instructions.
+
+## PUR status
+
+The separate PUR repository now has recipe format v1, a JSON schema, a metadata/path validator, and CI. It has no reviewed package recipes or signed binary publication pipeline yet. PUR CI currently passes.
 
 ## Release gate
 

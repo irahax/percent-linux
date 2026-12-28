@@ -74,8 +74,8 @@ These remain candidates pending dependency, maintenance, accessibility, Wayland/
 Application selection must be tested against each supported session. A package that works in one compositor must not be assumed to work identically in all sessions.
 
 Initial desktop targets:
-- Percent Rose 1.0.0 U N: Hyprland only.
-- Percent Rose 1.1.0 S N: Hyprland and Niri.
+- Percent Astraea 1.0.0 U N: Hyprland only.
+- Percent Astraea 1.1.0 S N: Hyprland and Niri.
 - Future targets: Hyprland, Niri, MangoWM, and AwesomeWM on Xorg.
 
 ## Installation profiles

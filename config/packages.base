@@ -1,20 +1,63 @@
-# Minimal base packages for the first rootfs milestone
+# Percent Linux Rose base system package set
+# One Debian package name per line; comments and blank lines are ignored.
+
+# Package management and trust
 apt
-bash
+apt-utils
 ca-certificates
-coreutils
+debian-archive-keyring
+gnupg
 curl
-dbus
-dialog
-e2fsprogs
-iproute2
-iputils-ping
-less
-locales
-man-db
-nano
-network-manager
+wget
+
+# Core userspace and administration
+bash
+coreutils
+dash
+findutils
+grep
+gzip
+hostname
+login
+passwd
 sudo
+util-linux
+procps
+psmisc
+less
+nano
+vim-tiny
+man-db
+
+# Init, device management and service supervision
 systemd
 systemd-sysv
-vim-tiny
+systemd-resolved
+udev
+kmod
+dbus
+cron
+logrotate
+
+# Kernel and initramfs
+linux-image-amd64
+initramfs-tools
+
+# Networking
+iproute2
+iputils-ping
+network-manager
+wpasupplicant
+wireless-regdb
+openssh-client
+
+# Hardware discovery and firmware
+pciutils
+usbutils
+firmware-linux-free
+firmware-misc-nonfree
+
+# Storage and filesystems
+e2fsprogs
+btrfs-progs
+ dosfstools

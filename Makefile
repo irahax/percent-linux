@@ -1,4 +1,4 @@
-.PHONY: rootfs validate kernel check
+.PHONY: rootfs validate kernel check check-base-manifests
 
 rootfs:
 	sudo bash scripts/build-rootfs.sh
@@ -9,7 +9,11 @@ validate:
 kernel:
 	bash scripts/build-kernel-deb.sh
 
-check:
+check-base-manifests:
+	bash scripts/validate-package-manifests.sh
+
+check: check-base-manifests
 	bash -n scripts/build-rootfs.sh
 	bash -n scripts/validate-rootfs.sh
 	bash -n scripts/build-kernel-deb.sh
+	bash -n scripts/validate-package-manifests.sh

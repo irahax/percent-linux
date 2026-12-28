@@ -18,7 +18,7 @@ mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
-  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
+  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/usr/lib/percent" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
   "$ROOTFS/usr/share/keyrings" "$ROOTFS/etc/ssl/certs" \
@@ -70,6 +70,18 @@ ln -s /usr/share/zoneinfo/Etc/UTC "$ROOTFS/etc/localtime"
 ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 ln -s /lib/systemd/system/multi-user.target "$ROOTFS/etc/systemd/system/default.target"
+cat > "$ROOTFS/etc/systemd/system/percent-firstboot.service" <<'EOF'
+[Unit]
+Before=getty.target
+[Service]
+ExecStart=/usr/lib/percent/firstboot-setup
+TTYPath=/dev/console
+[Install]
+WantedBy=multi-user.target
+EOF
+printf '#!/bin/sh\nexit 0\n' > "$ROOTFS/usr/lib/percent/firstboot-setup"
+chmod 0755 "$ROOTFS/usr/lib/percent/firstboot-setup"
+ln -s /etc/systemd/system/percent-firstboot.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/percent-firstboot.service"
 ln -s /lib/systemd/system/NetworkManager.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 ln -s /lib/systemd/system/systemd-timesyncd.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service"
 ln -s /lib/systemd/system/systemd-resolved.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-resolved.service"

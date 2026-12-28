@@ -7,7 +7,7 @@ ROOTFS="${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
 ROOTFS="$(cd -- "$ROOTFS" && pwd)"
 
-for command_name in dpkg-query dpkg find readlink python3; do
+for command_name in dpkg-query dpkg find readlink python3 cmp awk; do
   command -v "$command_name" >/dev/null || {
     echo "Missing validator dependency: $command_name" >&2
     exit 2
@@ -31,6 +31,7 @@ require_link() {
 required_paths=(
   etc/os-release etc/percent-release etc/default/grub
   etc/NetworkManager/conf.d/10-percent-dns.conf
+  etc/passwd etc/group etc/shadow
   usr/share/keyrings/debian-archive-keyring.gpg etc/ssl/certs/ca-certificates.crt
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
   usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl usr/bin/which
@@ -41,6 +42,22 @@ required_paths=(
   usr/sbin/update-initramfs usr/local/bin/bat usr/local/bin/fd usr/lib/percent/firstboot-setup etc/systemd/system/percent-firstboot.service var/lib/dpkg/status
 )
 for path in "${required_paths[@]}"; do require_path "$path"; done
+
+if awk -F: '$1 == "sudo" { found=1 } END { exit !found }' "$ROOTFS/etc/group"; then
+  pass "sudo administrative group exists"
+else
+  fail "sudo administrative group is missing"
+fi
+if awk -F: '$1 == "root" && $2 ~ /^[!*]/ { locked=1 } END { exit !locked }' "$ROOTFS/etc/shadow"; then
+  pass "root password is locked in the build image"
+else
+  fail "root password must remain locked until first-boot setup"
+fi
+if awk -F: '$3 >= 1000 && $3 != 65534 && $7 !~ /(nologin|false)$/ { found=1 } END { exit !found }' "$ROOTFS/etc/passwd"; then
+  fail "build image contains a default human login account"
+else
+  pass "no default human login account is embedded"
+fi
 
 grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "os-release ID"
 grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
@@ -135,6 +152,16 @@ if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.
     actual_lock_count="$(wc -l < "$PROJECT_ROOT/build/packages.lock.tsv" | tr -d ' ')"
     [[ -n "$expected_lock_sha" && "$expected_lock_sha" == "$actual_lock_sha" ]] && pass "installed package lock checksum" || fail "installed package lock checksum mismatch"
     [[ -n "$expected_lock_count" && "$expected_lock_count" == "$actual_lock_count" ]] && pass "installed package lock count" || fail "installed package lock count mismatch"
+    actual_dpkg_lock="$(mktemp)"
+    dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W \
+      -f='${binary:Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n' | \
+      awk -F '\t' '$4 ~ /^ii/ { print }' | LC_ALL=C sort > "$actual_dpkg_lock"
+    if cmp -s "$PROJECT_ROOT/build/packages.lock.tsv" "$actual_dpkg_lock"; then
+      pass "package lock matches the RootFS dpkg database"
+    else
+      fail "package lock does not match the RootFS dpkg database"
+    fi
+    rm -f "$actual_dpkg_lock"
     expected_sbom_sha="$(sed -n 's/^sbom_sha256=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
     actual_sbom_sha="$(sha256sum "$PROJECT_ROOT/build/sbom.spdx.json" | awk '{print $1}')"
     [[ -n "$expected_sbom_sha" && "$expected_sbom_sha" == "$actual_sbom_sha" ]] && pass "SBOM checksum" || fail "SBOM checksum mismatch"

@@ -1,4 +1,4 @@
-# Building Percent Linux Rose
+# Building Percent Linux Astraea
 
 ## Root filesystem
 

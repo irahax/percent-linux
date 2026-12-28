@@ -101,10 +101,10 @@ Description: validator fixture
 EOF
 done
 
-echo "Test 1/4: valid rootfs fixture must pass"
+echo "Test 1/5: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/4: broken resolver link must fail"
+echo "Test 2/5: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -114,7 +114,7 @@ fi
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "Test 3/4: missing initramfs must fail"
+echo "Test 3/5: missing initramfs must fail"
 rm "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a kernel without its initramfs." >&2

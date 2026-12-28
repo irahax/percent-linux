@@ -8,7 +8,8 @@ source "${ROOT_DIR}/config/release.conf"
 source "${ROOT_DIR}/config/kernel.conf"
 
 TARGET="${ROOT_DIR}/build/rootfs"
-PACKAGE_FILE="${ROOT_DIR}/config/packages.base"
+DEBIAN_PACKAGE_FILE="${ROOT_DIR}/config/packages.debian-base"
+PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
 MOUNT_POINTS=()
 
 cleanup_mounts() {
@@ -30,7 +31,13 @@ for command_name in debootstrap chroot mount umount systemctl; do
   }
 done
 
-[[ -s "$PACKAGE_FILE" ]] || { echo "Package list is empty: $PACKAGE_FILE" >&2; exit 1; }
+for package_file in "$DEBIAN_PACKAGE_FILE" "$PERCENT_PACKAGE_FILE"; do
+  [[ -f "$package_file" ]] || {
+    echo "Missing package manifest: $package_file" >&2
+    exit 1
+  }
+done
+
 if [[ -d "$TARGET" ]] && [[ -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   echo "Refusing to overwrite a non-empty target: $TARGET" >&2
   echo "Remove build/rootfs explicitly before starting a clean build." >&2
@@ -38,7 +45,19 @@ if [[ -d "$TARGET" ]] && [[ -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print 
 fi
 
 mkdir -p "$TARGET"
-mapfile -t PACKAGES < <(grep -Ev '^[[:space:]]*(#|$)' "$PACKAGE_FILE" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+read_package_manifest() {
+  local manifest="$1"
+  mapfile -t REPLY < <(grep -Ev '^[[:space:]]*(#|$)' "$manifest" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+}
+read_package_manifest "$DEBIAN_PACKAGE_FILE"
+DEBIAN_PACKAGES=("${REPLY[@]}")
+read_package_manifest "$PERCENT_PACKAGE_FILE"
+PERCENT_PACKAGES=("${REPLY[@]}")
+
+(("${#DEBIAN_PACKAGES[@]}" > 0)) || {
+  echo "Debian base package manifest must not be empty." >&2
+  exit 1
+}
 
 echo "Bootstrapping Debian ${DEBIAN_SUITE} for ${ARCHITECTURE}..."
 debootstrap --arch="$ARCHITECTURE" --variant=minbase \
@@ -49,21 +68,27 @@ install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-r
 install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
   "$TARGET/etc/apt/sources.list.d/percent.sources"
 
-# Kernel package scripts need access to the target's virtual filesystems.
 for virtual_fs in dev proc sys run; do
   mount --rbind "/$virtual_fs" "$TARGET/$virtual_fs"
   mount --make-rslave "$TARGET/$virtual_fs"
   MOUNT_POINTS+=("$TARGET/$virtual_fs")
 done
 
-echo "Installing Percent base packages..."
+echo "Installing Debian foundation packages (${#DEBIAN_PACKAGES[@])..."
 chroot "$TARGET" apt-get update
-chroot "$TARGET" apt-get install -y --no-install-recommends "${PACKAGES[@]}"
+chroot "$TARGET" apt-get install -y --no-install-recommends "${DEBIAN_PACKAGES[@]}"
+
+if (("${#PERCENT_PACKAGES[@]}" > 0)); then
+  echo "Installing Percent integration packages (${#PERCENT_PACKAGES[@])..."
+  chroot "$TARGET" apt-get install -y --no-install-recommends "${PERCENT_PACKAGES[@]}"
+else
+  echo "No separately packaged Percent components are selected yet."
+fi
+
 chroot "$TARGET" locale-gen
 chroot "$TARGET" apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
 
-# Stable machine identity is generated on first boot, not during image builds.
 : > "$TARGET/etc/machine-id"
 rm -f "$TARGET/var/lib/dbus/machine-id"
 ln -s /etc/machine-id "$TARGET/var/lib/dbus/machine-id"
@@ -81,7 +106,6 @@ printf '%s\n' 'LANG=en_US.UTF-8' > "$TARGET/etc/default/locale"
 printf '%s\n' 'Etc/UTC' > "$TARGET/etc/timezone"
 ln -snf /usr/share/zoneinfo/Etc/UTC "$TARGET/etc/localtime"
 
-# Offline enablement writes unit symlinks without starting target services.
 systemctl --root="$TARGET" enable NetworkManager.service
 systemctl --root="$TARGET" enable systemd-timesyncd.service
 systemctl --root="$TARGET" enable systemd-resolved.service
@@ -93,6 +117,8 @@ mkdir -p "$ROOT_DIR/build"
   printf 'codename=%s\n' "$PERCENT_CODENAME"
   printf 'debian_suite=%s\n' "$DEBIAN_SUITE"
   printf 'architecture=%s\n' "$ARCHITECTURE"
+  printf 'debian_base_package_count=%s\n' "${#DEBIAN_PACKAGES[@]}"
+  printf 'percent_base_package_count=%s\n' "${#PERCENT_PACKAGES[@]}"
   printf 'kernel_package=%s\n' 'linux-image-amd64'
   printf 'kernel_package_source=%s\n' 'debian-trixie'
   printf 'kernel_target_policy=%s\n' "$PERCENT_KERNEL_POLICY"

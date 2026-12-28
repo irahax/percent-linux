@@ -1,8 +1,8 @@
 # Percent architecture
 
-## Rose 0.1 boundary
+## Astraea 0.1 boundary
 
-Rose starts as a Debian 13 root filesystem with Percent release identity. Debian remains the trusted package and system integration foundation for this milestone.
+Astraea starts as a Debian 13 root filesystem with Percent release identity. Debian remains the trusted package and system integration foundation for this milestone.
 
 ## Base system package layers
 

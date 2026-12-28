@@ -87,6 +87,7 @@ install -D -m 0644 "$KEYRING" "$TARGET/usr/share/keyrings/debian-archive-keyring
 rm -f "$TARGET/etc/apt/sources.list"
 install -D -m 0644 "$ROOT_DIR/system/etc/os-release" "$TARGET/etc/os-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-release"
+install -D -m 0644 "$ROOT_DIR/system/etc/default/grub" "$TARGET/etc/default/grub"
 install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
   "$TARGET/etc/apt/sources.list.d/percent.sources"
 

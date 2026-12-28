@@ -164,7 +164,7 @@ manifest_tmp="$ROOT_DIR/build/manifest.txt.tmp"
 package_lock_tmp="$ROOT_DIR/build/packages.lock.tsv.tmp"
 dpkg-query --admindir="$TARGET/var/lib/dpkg" -W \
   -f='${binary:Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n' | \
-  awk 'substr($0,1,2) == "ii" { print }' | LC_ALL=C sort > "$package_lock_tmp"
+  awk -F '\t' '$4 ~ /^ii/ { print }' | LC_ALL=C sort > "$package_lock_tmp"
 mv -f "$package_lock_tmp" "$ROOT_DIR/build/packages.lock.tsv"
 installed_package_count="$(wc -l < "$ROOT_DIR/build/packages.lock.tsv" | tr -d " ")"
 package_lock_sha256="$(sha256sum "$ROOT_DIR/build/packages.lock.tsv" | awk '{print $1}')"

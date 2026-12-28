@@ -59,4 +59,6 @@ PUR recipes are build instructions, not automatically trusted binary packages. B
 
 ## Current implementation status
 
-This is a design specification. It does not claim that Aqua's per-application version policies, isolation, lock records, or garbage collection are already implemented.
+The separate Aqua 0.6.1 project currently provides an APT/dpkg frontend with package inspection, repository inspection, simulated transaction previews, interactive confirmation, and package hold/unhold commands. It does not yet provide the cross-source per-application policy engine described above.
+
+The following remain unimplemented: independent source/channel policies, a version lock format spanning multiple sources, isolated application payloads, content-addressed storage, and application-level rollback. This document is a target specification, not a claim that those features ship today.

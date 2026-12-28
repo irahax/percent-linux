@@ -32,3 +32,21 @@ The build profile is an initial generic amd64 baseline, not a fully hardware-tun
 ## Safety boundary
 
 Do not install an unverified kernel on the host machine. Keep the existing working kernel available and test new builds in a disposable virtual machine first.
+
+## GRUB bootloader support
+
+The base rootfs includes GRUB 2 common tooling and both amd64 platform module sets:
+BIOS/PC (`grub-pc-bin`) and UEFI (`grub-efi-amd64-bin`). The default configuration
+is seeded at `/etc/default/grub`; the validator checks the Percent distributor
+label and keeps automatic probing of other operating systems disabled by default.
+
+The rootfs build deliberately does **not** install GRUB to a disk, write an MBR,
+create an EFI boot entry, or generate a final device-specific boot configuration.
+Those operations require the actual target disk and boot mode and belong to the
+later disk-layout/boot integration stage. Do not install `grub-pc` or
+`grub-efi-amd64` in the generic rootfs build: their maintainer scripts can
+request a boot-device choice and should only be used by a platform-aware
+installation flow.
+
+CI checks that the GRUB tools and both amd64 module directories exist. A real
+BIOS/UEFI boot test is still required before calling the image bootable.

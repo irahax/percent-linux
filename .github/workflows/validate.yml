@@ -65,7 +65,7 @@ jobs:
           sudo chroot build/rootfs /usr/sbin/NetworkManager --version
           sudo chroot build/rootfs /usr/bin/resolvectl --version
           sudo chroot build/rootfs /usr/bin/locale -a | grep -qi en_US.utf8
-          grep -qx '[main]' build/rootfs/etc/NetworkManager/conf.d/10-percent-dns.conf
+          grep -Fqx '[main]' build/rootfs/etc/NetworkManager/conf.d/10-percent-dns.conf
           grep -qx 'dns=systemd-resolved' build/rootfs/etc/NetworkManager/conf.d/10-percent-dns.conf
           sudo chroot build/rootfs /usr/bin/apt-get check
       - name: Inspect generated initramfs

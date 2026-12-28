@@ -23,19 +23,19 @@ This roadmap separates written architecture from code that is implemented and va
 
 Priority: critical.
 
-- [ ] Pin Debian inputs to an immutable snapshot before claiming reproducible package resolution; current builds record exact installed package versions in `packages.lock.tsv`.
+- [x] Pin Debian inputs to an immutable snapshot for debootstrap and APT package resolution; retain live Debian mirrors in the installed system for future updates.
 - [x] Record source, manifest, and release metadata hashes in the rootfs build manifest.
 - [x] Normalize CI artifact ordering, ownership, timestamps, and gzip headers.
 - [x] Add a CI regression check that refuses to overwrite a non-empty rootfs target.
-- [ ] Validate every required service, user/group, locale, timezone, machine-id first-boot behavior, and network configuration.
-- [ ] Add automated tests for clean builds, interrupted builds, and refusing to overwrite an existing rootfs.
-- [ ] Add a documented first-boot setup path and non-root default user creation policy.
+- [ ] Validate the first-boot, network, resolver, and time services plus user/group, locale/timezone, machine-id generation, and DNS integration on the latest full CI run.
+- [ ] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty rootfs; tests are implemented, latest end-to-end result pending.
+- [ ] Validate the implemented console first-boot flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
-- [ ] Add an installer choice for firmware-restricted installations where practical.
-- [ ] Keep desktop applications out of the minimal base manifest.
-- [ ] Add package inventory, SBOM, checksums, and build provenance to artifacts.
 
-Exit criteria: clean CI rootfs build, full validator and runtime checks, package inventory/provenance, deterministic archive checks, and immutable Debian inputs for reproducible package resolution. A documented policy is not a substitute for the still-missing first-boot implementation.
+- [ ] Keep desktop applications out of the minimal base manifest.
+- [ ] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
+
+Exit criteria: a clean snapshot-pinned CI rootfs build passes the full validator and runtime checks; first-boot account creation and rollback tests pass; package inventory, SBOM, provenance, and artifact checksum agree; and archive metadata normalization is verified. Full milestone sign-off remains blocked until the interrupted-build cleanup test and latest end-to-end CI run pass.
 
 ## Milestone 2 — Kernel and boot
 
@@ -59,6 +59,7 @@ Priority: critical.
 
 - [ ] Define supported install media and image format.
 - [ ] Build a bootable installer environment.
+- [ ] Offer a firmware-restricted install choice alongside the firmware-inclusive default, with the hardware-support trade-off disclosed.
 - [ ] Implement hardware detection and installation preflight checks.
 - [ ] Support guided and manual partitioning.
 - [ ] Support Btrfs system subvolumes and a separate home/data boundary.

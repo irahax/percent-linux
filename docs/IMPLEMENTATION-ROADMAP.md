@@ -31,8 +31,7 @@ Priority: critical.
 - [ ] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty rootfs; tests are implemented, latest end-to-end result pending.
 - [ ] Validate the implemented console first-boot flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
-
-- [ ] Keep desktop applications out of the minimal base manifest.
+- [x] Keep desktop applications out of the minimal base manifest; the base manifest contains system and terminal utilities only.
 - [ ] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
 
 Exit criteria: a clean snapshot-pinned CI rootfs build passes the full validator and runtime checks; first-boot account creation and rollback tests pass; package inventory, SBOM, provenance, and artifact checksum agree; and archive metadata normalization is verified. Full milestone sign-off remains blocked until the interrupted-build cleanup test and latest end-to-end CI run pass.

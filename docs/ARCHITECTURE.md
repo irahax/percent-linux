@@ -4,6 +4,12 @@
 
 Rose starts as a Debian 13 root filesystem with Percent release identity. Debian remains the trusted package and system integration foundation for this milestone.
 
+## Kernel policy
+
+Percent selects the upstream **Linux 7.3 LTS** line as its target kernel, with a minimum initial stable baseline of **7.3.11** (current at the time this policy was recorded). The upstream project lists 7.3 as a longterm release with projected maintenance through October 2028. Linux 7.4 is reserved as an optional experimental line and is not the default.
+
+This selection is recorded in `config/kernel.conf`. It is a target policy, not a claim that the current rootfs already runs Linux 7.3: the present bootstrap builder still installs Debian Trixie's `linux-image-amd64`. Replacing it requires a separately packaged, signed, reproducible kernel build plus initramfs, module, firmware, upgrade, and VM boot validation.
+
 ## Planned layers
 
 1. **Base system:** Debian bootstrap, release metadata, kernel/initramfs integration, and boot configuration.

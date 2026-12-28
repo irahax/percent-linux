@@ -105,6 +105,8 @@ rm -f "$TARGET/etc/apt/sources.list"
 install -D -m 0644 "$ROOT_DIR/system/etc/os-release" "$TARGET/etc/os-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/default/grub" "$TARGET/etc/default/grub"
+install -D -m 0755 "$ROOT_DIR/system/usr/lib/percent/firstboot-setup" "$TARGET/usr/lib/percent/firstboot-setup"
+install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/percent-firstboot.service" "$TARGET/etc/systemd/system/percent-firstboot.service"
 install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
   "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
@@ -181,6 +183,7 @@ HOSTS
 
 mkdir -p "$TARGET/etc/systemd/system"
 ln -snf /lib/systemd/system/multi-user.target "$TARGET/etc/systemd/system/default.target"
+systemctl --root="$TARGET" enable percent-firstboot.service
 systemctl --root="$TARGET" enable NetworkManager.service
 systemctl --root="$TARGET" enable systemd-timesyncd.service
 systemctl --root="$TARGET" enable systemd-resolved.service

@@ -131,6 +131,13 @@ if (("${#PERCENT_PACKAGES[@]}" > 0)); then
 else
   echo "No separately packaged Percent components are selected yet."
 fi
+
+# Debian ships these utilities under different executable names than their
+# widely used upstream commands. Keep both names available to users.
+install -d "$TARGET/usr/local/bin"
+ln -sfn /usr/bin/batcat "$TARGET/usr/local/bin/bat"
+ln -sfn /usr/bin/fdfind "$TARGET/usr/local/bin/fd"
+
 rm -f "$TARGET/usr/sbin/policy-rc.d"
 
 grep -q '^en_US.UTF-8 UTF-8$' "$TARGET/etc/locale.gen" || \

@@ -1,4 +1,4 @@
 PERCENT_NAME="Percent Linux"
 PERCENT_VERSION="0.1"
-PERCENT_CODENAME="rose"
+PERCENT_CODENAME="astraea"
 PERCENT_BASE="Debian 13 (Trixie)"

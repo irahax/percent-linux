@@ -30,6 +30,7 @@ require_link() {
 
 required_paths=(
   etc/os-release etc/percent-release etc/default/grub
+  etc/NetworkManager/conf.d/10-percent-dns.conf
   usr/share/keyrings/debian-archive-keyring.gpg
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
   usr/lib/systemd/systemd usr/bin/locale
@@ -46,8 +47,17 @@ grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea co
 grep -qx 'PERCENT_CODENAME="astraea"' "$ROOTFS/etc/percent-release" && pass "Percent release codename" || fail "Percent release codename"
 grep -qx 'GRUB_DISTRIBUTOR="Percent Linux"' "$ROOTFS/etc/default/grub" && pass "GRUB distributor" || fail "GRUB distributor"
 grep -qx 'GRUB_DISABLE_OS_PROBER=true' "$ROOTFS/etc/default/grub" && pass "GRUB os-prober disabled by default" || fail "GRUB os-prober policy"
+grep -qx '\[main\]' "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" &&
+  grep -qx 'dns=systemd-resolved' "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" &&
+  pass "NetworkManager DNS integration" || fail "NetworkManager DNS integration"
+[[ -s "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" ]] && pass "non-empty Debian archive keyring" || fail "Debian archive keyring missing or empty"
 for platform_dir in i386-pc x86_64-efi; do
-  [[ -d "$ROOTFS/usr/lib/grub/$platform_dir" ]] && pass "GRUB platform modules $platform_dir" || fail "GRUB platform modules missing: $platform_dir"
+  if [[ -d "$ROOTFS/usr/lib/grub/$platform_dir" ]] &&
+      find "$ROOTFS/usr/lib/grub/$platform_dir" -type f -name '*.mod' -print -quit | grep -q .; then
+    pass "GRUB platform modules $platform_dir"
+  else
+    fail "GRUB platform modules missing or empty: $platform_dir"
+  fi
 done
 
 grep -qx 'percent' "$ROOTFS/etc/hostname" && pass "hostname" || fail "hostname"
@@ -71,7 +81,18 @@ done
 
 [[ ! -s "$ROOTFS/etc/machine-id" ]] && pass "machine-id deferred to first boot" || fail "machine-id must be empty"
 [[ ! -e "$ROOTFS/usr/sbin/policy-rc.d" ]] && pass "temporary policy-rc.d removed" || fail "temporary policy-rc.d remains"
-[[ ! -e "$ROOTFS/etc/apt/sources.list" ]] && pass "single deb822 APT source configuration" || fail "legacy sources.list causes duplicate source configuration"
+if [[ ! -e "$ROOTFS/etc/apt/sources.list" && ! -L "$ROOTFS/etc/apt/sources.list" ]]; then
+  pass "legacy sources.list absent"
+else
+  fail "legacy sources.list causes duplicate source configuration"
+fi
+mapfile -t apt_source_files < <(find "$ROOTFS/etc/apt" -maxdepth 2 -type f \
+  \( -name '*.list' -o -name '*.sources' -o -name 'sources.list' \) | sort)
+if [[ "${#apt_source_files[@]}" -eq 1 && "${apt_source_files[0]}" == "$ROOTFS/etc/apt/sources.list.d/percent.sources" ]]; then
+  pass "exactly one reviewed deb822 APT source file"
+else
+  fail "unexpected or duplicate APT source files: ${apt_source_files[*]:-none}"
+fi
 grep -q '^Suites: trixie trixie-updates$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "Debian Trixie APT suites" || fail "Debian Trixie APT suites"
 grep -q '^Suites: trixie-security$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "Debian security suite" || fail "Debian security suite"
 grep -q '^Components: main contrib non-free non-free-firmware$' "$ROOTFS/etc/apt/sources.list.d/percent.sources" && pass "APT components" || fail "APT components"

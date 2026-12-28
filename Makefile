@@ -1,4 +1,4 @@
-.PHONY: rootfs validate kernel check check-base-manifests
+.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata
 
 rootfs:
 	sudo bash scripts/build-rootfs.sh

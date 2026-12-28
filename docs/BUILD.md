@@ -20,7 +20,7 @@ On a Debian/Ubuntu amd64 build host, install the kernel build dependencies:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y bc bison build-essential flex git libelf-dev libncurses-dev libssl-dev openssl pahole dwarves rsync xz-utils zstd
+sudo apt-get install -y bc bison build-essential flex git libelf-dev libncurses-dev libssl-dev openssl pahole dwarves fakeroot rsync xz-utils zstd
 make kernel
 ```
 

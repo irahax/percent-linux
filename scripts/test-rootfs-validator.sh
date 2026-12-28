@@ -65,6 +65,17 @@ printf 'en_US.UTF-8 UTF-8\n' > "$ROOTFS/etc/locale.gen"
 printf 'Etc/UTC\n' > "$ROOTFS/etc/timezone"
 : > "$ROOTFS/etc/machine-id"
 printf '127.0.0.1 localhost\n' > "$ROOTFS/etc/hosts"
+cat > "$ROOTFS/etc/passwd" <<'EOF'
+root:x:0:0:root:/root:/bin/bash
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+EOF
+cat > "$ROOTFS/etc/group" <<'EOF'
+root:x:0:
+sudo:x:27:
+EOF
+cat > "$ROOTFS/etc/shadow" <<'EOF'
+root:!:1:0:99999:7:::
+EOF
 
 ln -s /usr/share/zoneinfo/Etc/UTC "$ROOTFS/etc/localtime"
 ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"

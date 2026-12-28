@@ -74,12 +74,12 @@ for virtual_fs in dev proc sys run; do
   MOUNT_POINTS+=("$TARGET/$virtual_fs")
 done
 
-echo "Installing Debian foundation packages (${#DEBIAN_PACKAGES[@])..."
+echo "Installing Debian foundation packages (${#DEBIAN_PACKAGES[@]})..."
 chroot "$TARGET" apt-get update
 chroot "$TARGET" apt-get install -y --no-install-recommends "${DEBIAN_PACKAGES[@]}"
 
 if (("${#PERCENT_PACKAGES[@]}" > 0)); then
-  echo "Installing Percent integration packages (${#PERCENT_PACKAGES[@])..."
+  echo "Installing Percent integration packages (${#PERCENT_PACKAGES[@]})..."
   chroot "$TARGET" apt-get install -y --no-install-recommends "${PERCENT_PACKAGES[@]}"
 else
   echo "No separately packaged Percent components are selected yet."

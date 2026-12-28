@@ -1,0 +1,135 @@
+# Percent Linux implementation roadmap
+
+This roadmap separates written architecture from code that is implemented and validated. A design document or selected package is not considered a shipped feature.
+
+## Current repository baseline
+
+- [x] Debian 13 Trixie root filesystem bootstrap script.
+- [x] Separate Debian foundation and Percent-owned package manifests.
+- [x] Release metadata for Percent 0.1 (Astraea).
+- [x] Shell syntax and package-manifest validation.
+- [x] Rootfs validation script.
+- [x] Initial upstream kernel build script and CI workflow.
+- [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
+- [ ] Reproducible, successful rootfs build and artifact validation on CI.
+- [ ] Successful kernel package build and package inspection.
+- [ ] Boot tests in virtual machines and on physical hardware.
+
+## Milestone 1 — Base System completion
+
+Priority: critical.
+
+- [ ] Make rootfs builds reproducible and record exact Debian repository/package versions.
+- [ ] Validate every required service, user/group, locale, timezone, machine-id first-boot behavior, and network configuration.
+- [ ] Add automated tests for clean builds, interrupted builds, and refusing to overwrite an existing rootfs.
+- [ ] Add a documented first-boot setup path and non-root default user creation policy.
+- [ ] Define firmware inclusion and licensing policy.
+- [ ] Keep desktop applications out of the minimal base manifest.
+- [ ] Add package inventory, SBOM, checksums, and build provenance to artifacts.
+
+Exit criteria: clean CI build, rootfs validation, package inventory, and repeatable artifact checks.
+
+## Milestone 2 — Kernel and boot
+
+Priority: critical.
+
+- [ ] Verify the selected upstream LTS tag exists and pin its immutable commit and checksum.
+- [ ] Review Kconfig symbols and the generated .config; fail on unknown or unmet required options.
+- [ ] Separate generic kernel configuration from optional hardware/firmware profiles.
+- [ ] Build and inspect image, headers, modules, and Debian package dependencies.
+- [ ] Test initramfs generation and module loading.
+- [ ] Test BIOS/MBR and UEFI boot in disposable virtual machines.
+- [ ] Test storage, networking, graphics, suspend/resume, and Wi-Fi on representative hardware.
+- [ ] Integrate the Percent kernel only after the Debian fallback and recovery path are proven.
+- [ ] Add bootloader configuration, kernel selection, and a recovery entry.
+
+Exit criteria: signed/verified package artifacts and repeatable BIOS/UEFI VM boot tests with a known-good fallback.
+
+## Milestone 3 — Installer and disk layout
+
+Priority: critical.
+
+- [ ] Define supported install media and image format.
+- [ ] Build a bootable installer environment.
+- [ ] Implement hardware detection and installation preflight checks.
+- [ ] Support guided and manual partitioning.
+- [ ] Support Btrfs system subvolumes and a separate home/data boundary.
+- [ ] Offer other filesystems with clearly stated rollback limitations.
+- [ ] Implement bootloader installation and failure recovery.
+- [ ] Test install, reinstall, upgrade, and recovery in virtual machines.
+
+Exit criteria: a user can install Astraea onto a blank virtual disk and boot into the installed system.
+
+## Milestone 4 — Aqua package manager
+
+Priority: high.
+
+- [ ] Define the CLI and machine-readable package/source metadata.
+- [ ] Implement source adapters and repository trust policy.
+- [ ] Implement signature/checksum verification and key rotation.
+- [ ] Implement dependency solving, conflict detection, and transaction previews.
+- [ ] Implement per-application latest, track, pin, and source policies.
+- [ ] Implement isolated application payloads and version switching.
+- [ ] Implement lock/state records and reproducible selections.
+- [ ] Implement safe garbage collection with dry-run and rollback references.
+- [ ] Test interrupted installs, failed upgrades, downgrade, and removal.
+
+Exit criteria: tested install/update/remove/version-switch workflows with integrity verification and recovery.
+
+## Milestone 5 — System updates and recovery
+
+Priority: high.
+
+- [ ] Implement explicit user-approved system update transactions.
+- [ ] Implement Btrfs generation creation and boot menu integration.
+- [ ] Preserve active, previous known-good, and user-pinned generations.
+- [ ] Implement first-boot health validation and automatic recovery selection.
+- [ ] Implement storage monitoring, retention, and safe garbage collection.
+- [ ] Keep user data outside the system rollback boundary by default.
+- [ ] Warn when rollback removes security fixes.
+- [ ] Test failed download, signature validation, staging, boot, and rollback paths.
+
+Exit criteria: a failed system update cannot replace the last known-good bootable generation.
+
+## Milestone 6 — Desktop and %Shell
+
+Priority: high, after install and boot are reliable.
+
+- [ ] Establish the %Shell source tree and license/provenance for the Impasto-derived code.
+- [ ] Build the shared Quickshell UI and its settings/theme system.
+- [ ] Implement the Hyprland adapter for the first Astraea desktop target.
+- [ ] Implement session startup, logout, lock, idle, portals, audio, network, Bluetooth, and power integration.
+- [ ] Ensure Kitty and other terminals are independent of %Shell lifecycle.
+- [ ] Implement the launcher, panel, widgets, notifications, and settings UI.
+- [ ] Test low-memory and older x86-64 hardware.
+- [ ] Add Niri only after the first desktop target is stable.
+- [ ] Treat MangoWM and AwesomeWM/Xorg as later adapters with separate capability checks.
+
+Exit criteria: a complete, recoverable Hyprland desktop session with working system services and settings.
+
+## Milestone 7 — Applications and Percent services
+
+Priority: medium.
+
+- [ ] Create explicit desktop/application profiles separate from Base System.
+- [ ] Add btop to the intended desktop profile and verify it is installed by default in the desktop edition.
+- [ ] Package and validate the selected Maia and Kitty defaults.
+- [ ] Keep browser installation user-selected; validate sources, signatures, updates, and uninstall.
+- [ ] Implement optional office-suite installation with explicit consent.
+- [ ] Develop A Editor as a separate project before selecting it as a default.
+- [ ] Implement Percent settings, welcome/setup, update UI, and recovery UI.
+
+Exit criteria: documented defaults match actual packages and each optional application can be installed and removed safely.
+
+## Milestone 8 — Release engineering and quality
+
+- [ ] Define release signing keys, artifact signatures, and key-revocation procedures.
+- [ ] Publish reproducible build metadata and checksums.
+- [ ] Define support windows and EOL for each LTS release.
+- [ ] Test upgrade paths between supported Percent releases.
+- [ ] Establish accessibility, localization, security, and performance test suites.
+- [ ] Publish release notes, known issues, hardware compatibility, and recovery instructions.
+
+## Release gate
+
+Astraea must not be described as a complete installable operating system until the installer, bootloader, kernel fallback, first-boot flow, and recovery path have passed their release tests. Features that exist only in design documents must remain labeled as planned.

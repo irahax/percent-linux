@@ -1,5 +1,5 @@
 # Percent Linux Astraea 0.1 — Debian foundation package set
-# One Debian package name per line. Comments and blank lines are ignored.
+# One package name per line. Comments and blank lines are ignored.
 # These packages are supplied by Debian Trixie; do not put Percent-owned
 # packages in this manifest.
 
@@ -11,6 +11,7 @@ debian-archive-keyring
 gnupg
 curl
 wget
+openssl
 
 # Core userspace and administration
 bash
@@ -22,6 +23,7 @@ gzip
 hostname
 login
 passwd
+adduser
 sudo
 util-linux
 procps
@@ -32,6 +34,40 @@ vim-tiny
 man-db
 locales
 tzdata
+file
+which
+tree
+rsync
+
+# General command-line environment
+bash-completion
+bat
+btop
+eza
+fastfetch
+fd-find
+fish
+fzf
+git
+jq
+lazygit
+ncdu
+neovim
+python3
+ripgrep
+starship
+tmux
+zoxide
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+qalc
+
+# Archive and compression formats
+bzip2
+unzip
+xz-utils
+zip
 
 # Init, device management and service supervision
 systemd
@@ -58,24 +94,42 @@ grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
 
-# Networking
+# Networking and diagnostics
 iproute2
 iputils-ping
+iputils-tracepath
+bind9-dnsutils
+ethtool
+iw
 network-manager
+rfkill
+traceroute
 wpasupplicant
 wireless-regdb
 openssh-client
 
-# Hardware discovery and firmware
+# Hardware and system diagnostics
 pciutils
 usbutils
+dmidecode
+lshw
+lsof
+lm-sensors
+smartmontools
+strace
+acpi
+intel-microcode
 firmware-linux-free
 firmware-linux-nonfree
 firmware-iwlwifi
 firmware-realtek
-intel-microcode
 
-# Storage and filesystems
+# Storage, encryption and filesystem support
 e2fsprogs
 btrfs-progs
+cryptsetup
 dosfstools
+exfatprogs
+lvm2
+ntfs-3g
+xfsprogs

@@ -88,6 +88,14 @@ rm -f "$TARGET/etc/apt/sources.list"
 install -D -m 0644 "$ROOT_DIR/system/etc/os-release" "$TARGET/etc/os-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-release"
 install -D -m 0644 "$ROOT_DIR/system/etc/default/grub" "$TARGET/etc/default/grub"
+install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
+  "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
+
+# Replace all bootstrap-provided sources with the reviewed Percent deb822 file.
+mkdir -p "$TARGET/etc/apt/sources.list.d"
+rm -f "$TARGET/etc/apt/sources.list"
+find "$TARGET/etc/apt/sources.list.d" -maxdepth 1 \
+  \( -type f -o -type l \) \( -name "*.list" -o -name "*.sources" \) -delete
 install -D -m 0644 "$ROOT_DIR/system/etc/apt/sources.list.d/percent.sources" \
   "$TARGET/etc/apt/sources.list.d/percent.sources"
 
@@ -153,6 +161,13 @@ rm -rf "$TARGET/var/lib/apt/lists/"*
 
 mkdir -p "$ROOT_DIR/build"
 manifest_tmp="$ROOT_DIR/build/manifest.txt.tmp"
+package_lock_tmp="$ROOT_DIR/build/packages.lock.tsv.tmp"
+dpkg-query --admindir="$TARGET/var/lib/dpkg" -W \
+  -f='${binary:Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n' | \
+  awk 'substr($0,1,2) == "ii" { print }' | LC_ALL=C sort > "$package_lock_tmp"
+mv -f "$package_lock_tmp" "$ROOT_DIR/build/packages.lock.tsv"
+installed_package_count="$(wc -l < "$ROOT_DIR/build/packages.lock.tsv" | tr -d " ")"
+package_lock_sha256="$(sha256sum "$ROOT_DIR/build/packages.lock.tsv" | awk '{print $1}')"
 {
   printf 'name=%s\n' "$PERCENT_NAME"
   printf 'pretty_name=%s\n' "$PERCENT_PRETTY_NAME"
@@ -162,6 +177,8 @@ manifest_tmp="$ROOT_DIR/build/manifest.txt.tmp"
   printf 'architecture=%s\n' "$ARCHITECTURE"
   printf 'debian_base_package_count=%s\n' "${#DEBIAN_PACKAGES[@]}"
   printf 'percent_base_package_count=%s\n' "${#PERCENT_PACKAGES[@]}"
+  printf 'installed_package_count=%s\n' "$installed_package_count"
+  printf 'package_lock_sha256=%s\n' "$package_lock_sha256"
   printf 'kernel_package=%s\n' 'linux-image-amd64'
   printf 'kernel_package_source=%s\n' 'debian-trixie'
   printf 'kernel_target_policy=%s\n' "$PERCENT_KERNEL_POLICY"

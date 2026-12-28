@@ -54,13 +54,14 @@ jobs:
       - name: Verify installed runtime binaries
         run: |
           sudo chroot build/rootfs /usr/lib/systemd/systemd --version
-          sudo chroot build/rootfs /usr/bin/NetworkManager --version
-          sudo chroot build/rootfs /usr/bin/locale -a
+          sudo chroot build/rootfs /usr/sbin/NetworkManager --version
+          sudo chroot build/rootfs /usr/bin/locale -a | grep -qi en_US.utf8
+          sudo chroot build/rootfs /usr/bin/apt-get check
       - name: Inspect generated initramfs
         run: |
           for image in build/rootfs/boot/initrd.img-*; do
             test -s "$image"
-            sudo chroot build/rootfs /usr/sbin/lsinitramfs "/${image#build/rootfs/}" | grep -Eq '(^|/)init      - name: Package build output
+            sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" | grep -Eq '(^|/)init      - name: Package build output
         run: |
           sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
           sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz

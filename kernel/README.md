@@ -1,6 +1,6 @@
 # Percent Kernel
 
-Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** line, pinned by release tag **7.3.11** for this development build. Linux 7.4 remains a separate experimental track and is not selected by default.
+Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** line, pinned by release tag **7.3.11** and immutable source commit `5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f` for this development build. Linux 7.4 remains a separate experimental track and is not selected by default.
 
 ## Design goals
 

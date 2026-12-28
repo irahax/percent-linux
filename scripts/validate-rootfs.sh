@@ -31,7 +31,7 @@ require_link() {
 required_paths=(
   etc/os-release etc/percent-release etc/default/grub
   etc/NetworkManager/conf.d/10-percent-dns.conf
-  usr/share/keyrings/debian-archive-keyring.gpg
+  usr/share/keyrings/debian-archive-keyring.gpg etc/ssl/certs/ca-certificates.crt
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
   usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl
   etc/apt/sources.list.d/percent.sources etc/hostname etc/hosts

@@ -1,10 +1,10 @@
 NAME="Percent Linux"
-PRETTY_NAME="Percent Linux 0.1 (Rose)"
+PRETTY_NAME="Percent Linux 0.1 (Astraea)"
 ID=percent
 ID_LIKE=debian
 VERSION="0.1"
 VERSION_ID="0.1"
-VERSION_CODENAME=rose
+VERSION_CODENAME=astraea
 DEBIAN_VERSION_FULL="13"
 HOME_URL="https://github.com/irahax/percent-linux"
 SUPPORT_URL="https://github.com/irahax/percent-linux/issues"

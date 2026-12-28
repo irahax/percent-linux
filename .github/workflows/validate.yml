@@ -52,6 +52,12 @@ jobs:
         run: sudo bash scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo bash scripts/validate-rootfs.sh
+      - name: Verify GRUB BIOS and UEFI tooling
+        run: |
+          sudo chroot build/rootfs /usr/sbin/grub-install --version
+          sudo chroot build/rootfs /usr/sbin/grub-mkconfig --version
+          test -d build/rootfs/usr/lib/grub/i386-pc
+          test -d build/rootfs/usr/lib/grub/x86_64-efi
       - name: Verify installed runtime binaries and package dependencies
         run: |
           sudo chroot build/rootfs /usr/lib/systemd/systemd --version

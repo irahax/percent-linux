@@ -49,6 +49,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring gpgv wget
+      - name: Verify the builder refuses to overwrite existing data
+        run: |
+          mkdir -p build/rootfs
+          printf 'keep-me\\n' > build/rootfs/sentinel
+          if sudo bash scripts/build-rootfs.sh; then
+            echo 'Builder unexpectedly accepted a non-empty rootfs target.' >&2
+            exit 1
+          fi
+          test "$(cat build/rootfs/sentinel)" = 'keep-me'
+          rm -rf build/rootfs
       - name: Build root filesystem
         run: sudo bash scripts/build-rootfs.sh
       - name: Validate root filesystem

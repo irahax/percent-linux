@@ -101,4 +101,14 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   exit 1
 fi
 
+echo "Test 4/4: missing required package must fail"
+cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
+sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
+printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a rootfs without the required kernel package." >&2
+  exit 1
+fi
+mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
+
 echo "All rootfs validator tests passed."

@@ -52,7 +52,7 @@ jobs:
       - name: Verify the builder refuses to overwrite existing data
         run: |
           mkdir -p build/rootfs
-          printf 'keep-me\\n' > build/rootfs/sentinel
+          printf '%s\\n' 'keep-me' > build/rootfs/sentinel
           if sudo bash scripts/build-rootfs.sh; then
             echo 'Builder unexpectedly accepted a non-empty rootfs target.' >&2
             exit 1
@@ -81,7 +81,10 @@ jobs:
           sudo chroot build/rootfs /usr/bin/apt-get check
       - name: Inspect generated initramfs
         run: |
-          for image in build/rootfs/boot/initrd.img-*; do
+          shopt -s nullglob
+          images=(build/rootfs/boot/initrd.img-*)
+          test "${#images[@]}" -gt 0
+          for image in "${images[@]}"; do
             test -s "$image"
             listing="/tmp/percent-initramfs-${image##*/}.list"
             sudo chroot build/rootfs /usr/bin/lsinitramfs "/${image#build/rootfs/}" > "$listing"

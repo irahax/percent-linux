@@ -25,18 +25,31 @@ The standard generic amd64 profile must target baseline x86-64 compatibility. It
 
 1. **Base system:** Debian bootstrap, release metadata, kernel/initramfs integration, and boot configuration.
 2. **Percent repositories:** signed binary repositories for Percent-maintained packages and release metadata.
-3. **Aqua:** a source-aware package front end. Debian remains the initial backend; PUR recipe support is a separate implementation phase.
+3. **Aqua:** per-application version selection, source-aware installation, version pinning, and controlled updates.
 4. **PUR:** user-maintained build recipes hosted independently from signed binary repositories.
-5. **Storage:** Btrfs as the preferred installation target, with snapshot and rollback tooling designed and tested before being advertised.
-6. **Desktop:** PercentShell integration, kept independently buildable from the base system.
+5. **System generations:** explicit system-update transactions, recoverable generations, rollback, and space-aware garbage collection.
+6. **Desktop:** %Shell integration with separate compositor adapters.
 
-## Release model
+## Release and application version policy
 
-The intended hybrid model keeps the base on Debian stable while allowing explicitly selected newer packages through a separate channel. Channel pinning, signing, reproducible package builds, and upgrade tests are prerequisites before enabling that channel for users.
+Percent is not classified as a rolling-release, stable-release, or hybrid-release distribution. Percent release labels use a numeric version and independent channel/type suffixes documented in [RELEASE-AND-VERSIONING.md](RELEASE-AND-VERSIONING.md).
+
+Aqua allows each application to have its own version policy. One application may follow the newest supported upstream version while another remains pinned to an exact user-selected version. Application updates must be visible and user-approved; a pinned version must not be silently replaced. See [AQUA-VERSION-POLICY.md](AQUA-VERSION-POLICY.md).
+
+## System updates and rollback
+
+System updates are separate from Aqua's per-application version selection. The target design stages explicit system transactions, retains bootable generations, and provides rollback without reinstalling the OS. Btrfs is the preferred initial snapshot backend, but snapshots consume space as blocks change. Retention, quotas, deduplication/shared immutable payloads, and dry-run garbage collection are mandatory design requirements.
+
+These are architectural goals, not features currently implemented by the bootstrap milestone. See [SYSTEM-UPDATES-AND-ROLLBACK.md](SYSTEM-UPDATES-AND-ROLLBACK.md).
+
+## Desktop architecture
+
+%Shell is the shared UI, while Hyprland, Niri, MangoWM, and AwesomeWM/Xorg integrations are implemented as separate adapters. Release targets and session-specific limitations are documented in [DESKTOP-ARCHITECTURE.md](DESKTOP-ARCHITECTURE.md).
 
 ## Security principles
 
 - Never disable APT signature verification.
 - Do not run downloaded package recipes as root without review and isolation.
 - Keep build output separate from the host system.
-- Test boot, upgrades, and rollback in virtual machines before hardware deployment.
+- Verify package provenance, signatures, and checksums.
+- Test boot, updates, and rollback in disposable virtual machines before hardware deployment.

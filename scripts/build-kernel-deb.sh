@@ -20,7 +20,7 @@ done
 
 [[ -s "$CONFIG_FRAGMENT" ]] || { echo "Missing kernel config fragment: $CONFIG_FRAGMENT" >&2; exit 1; }
 for script in validate-kernel-config.sh validate-kernel-packages.sh; do
-  [[ -x "${ROOT_DIR}/scripts/$script" ]] || { echo "Kernel validation script is not executable: $script" >&2; exit 1; }
+  [[ -f "${ROOT_DIR}/scripts/$script" ]] || { echo "Kernel validation script is missing: $script" >&2; exit 1; }
 done
 
 mkdir -p "$WORK_DIR"

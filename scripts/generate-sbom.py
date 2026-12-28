@@ -157,6 +157,8 @@ def main() -> int:
         if args.check:
             existing = json.loads(args.output.read_text(encoding="utf-8"))
             verify_document(existing, args.name, args.snapshot_id, inventory, lock_sha256)
+            if existing != expected:
+                raise ValueError("SBOM document differs from the deterministic SPDX document expected from packages.lock.tsv")
             print(f"SBOM verified: {len(inventory)} installed packages")
         else:
             args.output.parent.mkdir(parents=True, exist_ok=True)

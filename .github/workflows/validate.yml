@@ -39,17 +39,43 @@ jobs:
     name: Build Debian-based Percent rootfs
     needs: lint
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends debootstrap
+          sudo apt-get install -y --no-install-recommends debootstrap debian-archive-keyring
       - name: Build root filesystem
         run: sudo bash scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo bash scripts/validate-rootfs.sh
+      - name: Verify installed runtime binaries
+        run: |
+          sudo chroot build/rootfs /usr/lib/systemd/systemd --version
+          sudo chroot build/rootfs /usr/bin/NetworkManager --version
+          sudo chroot build/rootfs /usr/bin/locale -a
+      - name: Inspect generated initramfs
+        run: |
+          for image in build/rootfs/boot/initrd.img-*; do
+            test -s "$image"
+            sudo chroot build/rootfs /usr/sbin/lsinitramfs "/${image#build/rootfs/}" | grep -Eq '(^|/)init      - name: Package build output
+        run: |
+          sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt
+          sudo chown "$USER:$USER" percent-astraea-rootfs-amd64.tar.gz
+          sha256sum percent-astraea-rootfs-amd64.tar.gz > percent-astraea-rootfs-amd64.tar.gz.sha256
+      - name: Upload rootfs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: percent-astraea-0.1-rootfs-amd64
+          path: |
+            percent-astraea-rootfs-amd64.tar.gz
+            percent-astraea-rootfs-amd64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+          done
       - name: Package build output
         run: |
           sudo tar --numeric-owner -C build -czf percent-astraea-rootfs-amd64.tar.gz rootfs manifest.txt

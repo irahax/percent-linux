@@ -23,15 +23,19 @@ This roadmap separates written architecture from code that is implemented and va
 
 Priority: critical.
 
-- [ ] Make rootfs builds reproducible and record exact Debian repository/package versions.
+- [ ] Pin Debian inputs to an immutable snapshot before claiming reproducible package resolution; current builds record exact installed package versions in `packages.lock.tsv`.
+- [x] Record source, manifest, and release metadata hashes in the rootfs build manifest.
+- [x] Normalize CI artifact ordering, ownership, timestamps, and gzip headers.
+- [x] Add a CI regression check that refuses to overwrite a non-empty rootfs target.
 - [ ] Validate every required service, user/group, locale, timezone, machine-id first-boot behavior, and network configuration.
 - [ ] Add automated tests for clean builds, interrupted builds, and refusing to overwrite an existing rootfs.
 - [ ] Add a documented first-boot setup path and non-root default user creation policy.
-- [ ] Define firmware inclusion and licensing policy.
+- [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
+- [ ] Add an installer choice for firmware-restricted installations where practical.
 - [ ] Keep desktop applications out of the minimal base manifest.
 - [ ] Add package inventory, SBOM, checksums, and build provenance to artifacts.
 
-Exit criteria: clean CI build, rootfs validation, package inventory, and repeatable artifact checks.
+Exit criteria: clean CI rootfs build, full validator and runtime checks, package inventory/provenance, deterministic archive checks, and immutable Debian inputs for reproducible package resolution. A documented policy is not a substitute for the still-missing first-boot implementation.
 
 ## Milestone 2 — Kernel and boot
 

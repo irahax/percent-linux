@@ -1,0 +1,15 @@
+# Build-only sources. The rootfs builder substitutes the immutable snapshot ID
+# and replaces this file with the live Percent sources before publishing the rootfs.
+Types: deb
+URIs: @DEBIAN_MIRROR@/@DEBIAN_SNAPSHOT_ID@/
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Check-Valid-Until: no
+
+Types: deb
+URIs: @DEBIAN_SECURITY_MIRROR@/@DEBIAN_SNAPSHOT_ID@/
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Check-Valid-Until: no

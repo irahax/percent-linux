@@ -4,13 +4,22 @@
 
 Rose starts as a Debian 13 root filesystem with Percent release identity. Debian remains the trusted package and system integration foundation for this milestone.
 
+## Base system package layers
+
+The base system has two package manifests:
+
+1. `config/packages.debian-base` contains upstream Debian packages used for the operating-system foundation.
+2. `config/packages.percent-base` is reserved for packages built and maintained by Percent.
+
+The rootfs builder installs the Debian manifest first and the Percent manifest second. The Percent manifest may remain empty while Percent components are still being developed; planned projects must not be listed as installable packages before their source, package metadata, dependencies, and tests exist.
+
+This is a package-ownership boundary, not a fork of Debian. Debian continues to provide the initial userspace, init system, package database, libraries, and fallback kernel.
+
 ## Kernel policy
 
-Percent's **standard/default kernel track** is upstream Linux **7.3 LTS stable**, initially pinned to 7.3.11. The upstream project lists 7.3 as a longterm release with projected maintenance through October 2028. Linux 7.4 is a separate experimental line and is disabled by default.
+Percent's standard/default kernel track is an upstream Linux LTS stable line, selected in `config/kernel.conf`. The selected build target is not a claim that the current rootfs already runs the Percent kernel: the bootstrap builder continues to install Debian's `linux-image-amd64` until Percent's kernel packages pass package inspection, module and initramfs checks, disposable-VM boot validation, and representative hardware tests. The known-good fallback must remain available until upgrade and rollback behavior is verified.
 
 The standard generic amd64 profile must target baseline x86-64 compatibility. It must not require x86-64-v3, AVX2, or other newer CPU features. Hardware-specific tuning and scheduler experiments are separate, measured follow-up work.
-
-This selection is recorded in `config/kernel.conf`. It is a selected build target, not a claim that the current rootfs already runs Linux 7.3: the bootstrap builder continues to install Debian Trixie's `linux-image-amd64` until Percent's kernel packages pass package inspection, module and initramfs checks, disposable-VM boot validation, and representative hardware tests. The known-good fallback must remain available until upgrade and rollback behavior is verified.
 
 ## Planned layers
 

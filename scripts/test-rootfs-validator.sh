@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 VALIDATOR="$ROOT_DIR/scripts/validate-rootfs.sh"
 TMP_DIR="$(mktemp -d)"
 ROOTFS="$TMP_DIR/rootfs"
@@ -70,7 +70,7 @@ packages=(
   btrfs-progs e2fsprogs dosfstools
 )
 : > "$ROOTFS/var/lib/dpkg/status"
-for package in "\${packages[@]}"; do
+for package in "${packages[@]}"; do
   cat >> "$ROOTFS/var/lib/dpkg/status" <<EOF
 Package: $package
 Status: install ok installed

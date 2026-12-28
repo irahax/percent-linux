@@ -18,7 +18,7 @@ mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
-  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/bin" "$ROOTFS/sbin" \
+  "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
   "$ROOTFS/usr/share/keyrings" \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOTFS="\${1:-build/rootfs}"
+ROOTFS="${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
 ROOTFS="$(cd -- "$ROOTFS" && pwd)"
 
@@ -46,7 +46,7 @@ required_paths=(
   usr/sbin/update-initramfs
   var/lib/dpkg/status
 )
-for path in "\${required_paths[@]}"; do require_path "$path"; done
+for path in "${required_paths[@]}"; do require_path "$path"; done
 
 grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "os-release ID"
 grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
@@ -82,9 +82,9 @@ required_packages=(
   linux-image-amd64 initramfs-tools network-manager locales tzdata
   btrfs-progs e2fsprogs dosfstools
 )
-for package in "\${required_packages[@]}"; do
-  status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='\${db:Status-Status}' "$package" 2>/dev/null || true)"
-  if [[ "$status" == "installed" ]]; then pass "package $package"; else fail "package $package is not installed (status: \${status:-missing})"; fi
+for package in "${required_packages[@]}"; do
+  status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)"
+  if [[ "$status" == "installed" ]]; then pass "package $package"; else fail "package $package is not installed (status: ${status:-missing})"; fi
 done
 
 if dpkg --admindir="$ROOTFS/var/lib/dpkg" --audit 2>&1 | grep -q .; then
@@ -94,12 +94,12 @@ else
 fi
 
 kernel_files=("$ROOTFS"/boot/vmlinuz-*)
-if [[ ! -e "\${kernel_files[0]}" ]]; then
+if [[ ! -e "${kernel_files[0]}" ]]; then
   fail "no kernel image in /boot"
 else
-  for kernel_file in "\${kernel_files[@]}"; do
+  for kernel_file in "${kernel_files[@]}"; do
     [[ -f "$kernel_file" ]] || continue
-    version="\${kernel_file##*/vmlinuz-}"
+    version="${kernel_file##*/vmlinuz-}"
     initrd="$ROOTFS/boot/initrd.img-$version"
     if [[ -s "$initrd" ]]; then pass "kernel and initramfs $version"; else fail "initramfs missing or empty for kernel $version"; fi
   done

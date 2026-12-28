@@ -112,7 +112,7 @@ install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/percent-firstboot.servic
 install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
   "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
-# Replace all bootstrap-provided sources with the reviewed Percent deb822 file.
+# Replace bootstrap sources with the immutable build-only snapshot source.
 mkdir -p "$TARGET/etc/apt/sources.list.d"
 rm -f "$TARGET/etc/apt/sources.list"
 find "$TARGET/etc/apt/sources.list.d" -maxdepth 1 \

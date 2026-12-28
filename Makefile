@@ -12,8 +12,9 @@ kernel:
 check-base-manifests:
 	bash scripts/validate-package-manifests.sh
 
-check: check-base-manifests
+check: check-base-manifests check-release-metadata
 	bash -n scripts/build-rootfs.sh
 	bash -n scripts/validate-rootfs.sh
 	bash -n scripts/build-kernel-deb.sh
 	bash -n scripts/validate-package-manifests.sh
+	bash -n scripts/validate-release-metadata.sh

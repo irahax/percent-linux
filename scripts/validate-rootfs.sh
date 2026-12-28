@@ -56,13 +56,15 @@ fi
   failed=1
 }
 
-if command -v dpkg-query >/dev/null; then
-  required_packages=(
+command -v dpkg-query >/dev/null || { echo "[FAIL] dpkg-query is required to validate the target package database" >&2; exit 1; }
+[[ -d "$ROOTFS/var/lib/dpkg" ]] || { echo "[FAIL] target dpkg database is missing" >&2; exit 1; }
+
+required_packages=(
     systemd systemd-sysv systemd-resolved systemd-timesyncd
     linux-image-amd64 initramfs-tools network-manager locales
     btrfs-progs apt ca-certificates
   )
-  for package in "${required_packages[@]}"; do
+for package in "${required_packages[@]}"; do
     status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)"
     if [[ "$status" == "installed" ]]; then
       printf '[ OK ] package %s\n' "$package"
@@ -70,8 +72,7 @@ if command -v dpkg-query >/dev/null; then
       printf '[FAIL] package %s (status: %s)\n' "$package" "${status:-missing}"
       failed=1
     fi
-  done
-fi
+done
 
 kernel_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
 initrd_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'initrd.img-*' 2>/dev/null | wc -l)"

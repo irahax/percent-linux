@@ -1,8 +1,8 @@
-# Building Rose
+# Building Percent Linux Rose
 
-## Requirements
+## Build host requirements
 
-Use a Debian 13 (Trixie) or compatible Linux build host. Install the builder dependency:
+Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space. Install the builder:
 
 ```sh
 sudo apt install debootstrap make
@@ -17,10 +17,22 @@ make rootfs
 make validate
 ```
 
-The builder bootstraps the selected Debian suite, installs the configured base packages, applies Percent identity files, and writes a build manifest.
+The build bootstraps Debian Trixie, installs the package set in `config/packages.base`, applies Percent release identity, configures the hostname, locale and UTC timezone, prepares a first-boot machine identity, and enables the base networking and time synchronization services.
 
-## Scope
+The base package set includes the Debian kernel metapackage, initramfs-tools, systemd, NetworkManager, storage utilities, hardware discovery tools, and available firmware packages. APT signature verification remains enabled.
 
-This milestone creates a root filesystem only. It does not create bootloader entries, a kernel image, an initramfs, a partition table, an installer, or a bootable ISO. Those are separate milestones and must be tested in a virtual machine before hardware use. The builder writes only below this repository's `build/` directory; it does not repartition disks or install onto the host.
+## Clean rebuild
 
-To invoke the scripts manually, use `sudo bash scripts/build-rootfs.sh` and `bash scripts/validate-rootfs.sh`.
+The builder deliberately refuses to overwrite a non-empty rootfs. To rebuild from scratch, remove only the generated project output:
+
+```sh
+sudo rm -rf build/rootfs build/manifest.txt
+make rootfs
+make validate
+```
+
+## Current boundary
+
+This creates a configured, kernel-equipped root filesystem. It is not yet a bootable installer or ISO: bootloader configuration, partitioning, installer UX, and VM boot testing remain separate tasks. Never test an unverified image by installing it to a physical disk; use a disposable virtual machine first.
+
+All build output stays under `build/`; the scripts do not repartition disks or install onto the build host.

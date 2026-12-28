@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build-kernel:
-    name: Build Linux ${{ vars.PERCENT_KERNEL_VERSION || '7.3.11' }} for amd64
+    name: Build Linux 7.3.11 for amd64
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:

@@ -1,13 +1,62 @@
-name: Validate
+name: Percent CI
 
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: percent-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  shell:
+  lint:
+    name: Shell and repository checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Check shell syntax
         run: make check
+      - name: Check required project files
+        run: |
+          test -s config/release.conf
+          test -s config/packages.base
+          test -s system/etc/os-release
+          test -s scripts/build-rootfs.sh
+          test -s scripts/validate-rootfs.sh
+
+  build-rootfs:
+    name: Build Debian-based Percent rootfs
+    needs: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap
+      - name: Build root filesystem
+        run: sudo bash scripts/build-rootfs.sh
+      - name: Validate root filesystem
+        run: sudo bash scripts/validate-rootfs.sh
+      - name: Package build output
+        run: |
+          sudo tar --numeric-owner -C build -czf percent-rose-rootfs-amd64.tar.gz rootfs manifest.txt
+          sudo chown "$USER:$USER" percent-rose-rootfs-amd64.tar.gz
+          sha256sum percent-rose-rootfs-amd64.tar.gz > percent-rose-rootfs-amd64.tar.gz.sha256
+      - name: Upload rootfs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: percent-rose-0.1-rootfs-amd64
+          path: |
+            percent-rose-rootfs-amd64.tar.gz
+            percent-rose-rootfs-amd64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14

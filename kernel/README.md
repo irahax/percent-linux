@@ -1,31 +1,63 @@
 # Percent Kernel
 
-Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** line, currently pinned to **7.3.11** for the initial build. This is the normal/default kernel track; Linux 7.4 is kept separate and experimental.
+Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** line, pinned by release tag **7.3.11** for this development build. Linux 7.4 remains a separate experimental track and is not selected by default.
 
-## Generic profile
+## Design goals
 
-The amd64 profile starts from upstream `x86_64_defconfig`. Percent adds only a small, explicit optimization fragment:
+- Generic amd64 kernel; preserve the baseline x86-64 CPU target.
+- Keep Debian's kernel available as a fallback until the Percent kernel has passed package, boot, VM, and hardware validation.
+- Avoid CPU-specific compiler flags, x86-64-v2/v3 requirements, scheduler experiments, arbitrary timer changes, and disabling security features.
+- Keep broad laptop and desktop support instead of optimizing for one machine.
 
-- PSI (Pressure Stall Information) for observing CPU, memory, and I/O pressure.
-- Control groups and memory cgroups for modern system resource management.
-- ZRAM and ZSMALLOC as loadable modules, keeping compressed-RAM support available without forcing it on at boot.
+## Percent configuration profile
 
-The profile does not remove hardware drivers, force a newer CPU microarchitecture, change scheduler policy, or apply device-specific tuning. It retains the baseline x86-64 target and common storage, filesystem, firmware, laptop-bus, and graphics support inherited from the generic upstream configuration.
+The build starts from upstream `x86_64_defconfig` and merges `config/kernel-percent.config`.
 
-The fragment is in `config/kernel-percent.config`. The build merges it with the upstream defconfig and validates the resulting `.config`; if Kconfig silently drops a required option, the build stops.
+The profile explicitly keeps Btrfs and Ext4 built into the kernel so either can serve as a root filesystem without depending on an early module load. XFS and VFAT remain modules. Common SATA/AHCI, SCSI disk, NVMe, USB host/storage, Intel i915 and AMD/ATI Radeon graphics support are requested as modules. ACPI, CPU frequency scaling, CPU idle, thermal management, firmware loading, EFI stub, initramfs, and devtmpfs are required.
 
-## Build and validation
+PSI and memory cgroups provide resource-pressure visibility and resource accounting. ZRAM/ZSMALLOC are modules only: the kernel makes the capability available, but this build does not enable a ZRAM swap policy automatically. The userspace memory policy must be decided and tested separately.
 
-Build Debian packages with `make kernel`, or run the `Percent Kernel Build` GitHub Actions workflow. The resulting packages are build artifacts, not yet published in a signed APT repository.
+The profile does not claim a measurable speed increase. These options improve observability and provide a coherent feature baseline; performance changes must be demonstrated by repeatable benchmarks on representative hardware.
 
-Run the lightweight config checks with:
+## Build
+
+Run:
+
+```sh
+make kernel
+```
+
+Set `PERCENT_KERNEL_JOBS` to a positive integer to control build parallelism. The default is two jobs to avoid excessive memory pressure on small builders.
+
+The builder:
+1. Fetches the selected upstream stable tag and checks that the checked-out commit matches the tag.
+2. Starts from `x86_64_defconfig`, merges the Percent fragment, and runs `olddefconfig`.
+3. Rejects a configuration if required boot, filesystem, power, storage, graphics, or module options were dropped.
+4. Builds Debian kernel packages with a stable local version suffix.
+5. Extracts and checks the image package, modules, and embedded kernel configuration.
+6. Writes package checksums and build provenance, including the upstream commit and configuration-fragment hash.
+
+## Automated validation
+
+The GitHub Actions workflow runs the configuration unit tests, builds the Debian packages, validates package contents, and boots the resulting kernel in QEMU with a minimal initramfs. The QEMU check confirms that the kernel can initialize and reach userspace; it is not a substitute for testing real storage, Wi-Fi, graphics, suspend/resume, or installation on physical devices.
+
+Useful local checks:
 
 ```sh
 bash scripts/test-kernel-config.sh
+bash scripts/validate-kernel-packages.sh build/kernel-packages 7.3.11-percent1
+sudo bash scripts/test-kernel-boot.sh build/kernel-packages 7.3.11-percent1
 ```
 
-The build also verifies the package checksums after generating them and records the optimization-fragment checksum in `BUILD-INFO`.
+## Release gates
 
-## Integration status
+The kernel is **not yet approved as the installed default**. Before integration into the RootFS or a signed APT repository, require all of the following:
 
-The standard profile is selected, but it is not yet the installed rootfs kernel. Keep Debian's kernel in the bootstrap rootfs until the Percent packages pass package inspection, module/initramfs checks, disposable-VM boot tests, and hardware compatibility tests. Do not remove the known-good fallback before those checks pass.
+- Successful clean build and package-content validation.
+- Successful QEMU initramfs boot.
+- Disposable VM tests for BIOS and UEFI boot, root-on-Btrfs and root-on-Ext4, networking, package installation/removal, and initramfs regeneration.
+- Hardware testing on older Intel laptops, AMD/ATI graphics, common Wi-Fi adapters, SATA and NVMe storage, USB, audio, suspend/resume, thermal management, and CPU frequency scaling.
+- A tested rollback path to the Debian kernel.
+- Repeatable performance and memory measurements against the Debian fallback on the same hardware.
+
+Until those gates are met, keep `linux-image-amd64` in the RootFS as the known-good fallback. The Percent kernel packages remain CI artifacts and must not be published as the default signed repository kernel yet.

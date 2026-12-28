@@ -11,21 +11,38 @@ TARGET="${ROOT_DIR}/build/rootfs"
 DEBIAN_PACKAGE_FILE="${ROOT_DIR}/config/packages.debian-base"
 PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
 MOUNT_POINTS=()
+TARGET_SAFE_TO_CLEAN=0
 
-cleanup_mounts() {
-  local index
+cleanup() {
+  local status=$?
+  local index all_unmounted=1
+  trap - EXIT
+
   for ((index=${#MOUNT_POINTS[@]}-1; index>=0; index--)); do
     umount -R "${MOUNT_POINTS[index]}" 2>/dev/null || true
   done
+
+  for virtual_fs in dev proc sys run; do
+    if mountpoint -q "$TARGET/$virtual_fs" 2>/dev/null; then
+      all_unmounted=0
+    fi
+  done
+
+  # Only remove a target that was absent or empty before this run, and only
+  # after confirming that no virtual filesystems remain mounted inside it.
+  if (( status != 0 && TARGET_SAFE_TO_CLEAN == 1 && all_unmounted == 1 )); then
+    rm -rf -- "$TARGET"
+  fi
+  exit "$status"
 }
-trap cleanup_mounts EXIT
+trap cleanup EXIT
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2
   exit 1
 fi
 
-for command_name in debootstrap chroot mount umount systemctl; do
+for command_name in debootstrap chroot mount umount mountpoint systemctl; do
   command -v "$command_name" >/dev/null || {
     echo "Missing build dependency: $command_name" >&2
     exit 1
@@ -39,12 +56,18 @@ for package_file in "$DEBIAN_PACKAGE_FILE" "$PERCENT_PACKAGE_FILE"; do
   }
 done
 
+if [[ -L "$TARGET" ]]; then
+  echo "Refusing to use a symlink as the rootfs target: $TARGET" >&2
+  exit 1
+fi
+
 if [[ -d "$TARGET" ]] && [[ -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   echo "Refusing to overwrite a non-empty target: $TARGET" >&2
   echo "Remove build/rootfs explicitly before starting a clean build." >&2
   exit 1
 fi
 
+TARGET_SAFE_TO_CLEAN=1
 mkdir -p "$TARGET"
 read_package_manifest() {
   local manifest="$1"

@@ -15,6 +15,8 @@ required_paths=(
   etc/locale.gen
   etc/default/locale
   etc/timezone
+  etc/localtime
+  etc/resolv.conf
   bin/bash
   sbin/init
   usr/sbin/NetworkManager
@@ -31,13 +33,45 @@ for path in "${required_paths[@]}"; do
   fi
 done
 
-grep -q '^ID=percent$' "$ROOTFS/etc/os-release" || failed=1
-grep -q '^VERSION_CODENAME=astraea$' "$ROOTFS/etc/os-release" || failed=1
-grep -q '^percent$' "$ROOTFS/etc/hostname" || failed=1
+grep -q '^ID=percent$' "$ROOTFS/etc/os-release" || { echo "[FAIL] os-release ID"; failed=1; }
+grep -q '^VERSION_CODENAME=astraea$' "$ROOTFS/etc/os-release" || { echo "[FAIL] Astraea codename"; failed=1; }
+grep -q '^PERCENT_CODENAME="astraea"$' "$ROOTFS/etc/percent-release" || { echo "[FAIL] percent-release codename"; failed=1; }
+grep -q '^percent$' "$ROOTFS/etc/hostname" || { echo "[FAIL] hostname"; failed=1; }
+grep -q '^LANG=en_US.UTF-8$' "$ROOTFS/etc/default/locale" || { echo "[FAIL] default locale"; failed=1; }
+grep -q '^en_US.UTF-8 UTF-8$' "$ROOTFS/etc/locale.gen" || { echo "[FAIL] locale is not enabled"; failed=1; }
+
+if [[ -L "$ROOTFS/etc/resolv.conf" ]]; then
+  target="$(readlink "$ROOTFS/etc/resolv.conf")"
+  [[ "$target" == "/run/systemd/resolve/stub-resolv.conf" ]] || {
+    echo "[FAIL] unexpected resolv.conf target: $target"
+    failed=1
+  }
+else
+  echo "[FAIL] resolv.conf is not linked to systemd-resolved"
+  failed=1
+fi
+
 [[ ! -s "$ROOTFS/etc/machine-id" ]] || {
   echo "[FAIL] machine-id must be generated on first boot"
   failed=1
 }
+
+if command -v dpkg-query >/dev/null; then
+  required_packages=(
+    systemd systemd-sysv systemd-resolved systemd-timesyncd
+    linux-image-amd64 initramfs-tools network-manager locales
+    btrfs-progs apt ca-certificates
+  )
+  for package in "${required_packages[@]}"; do
+    status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)"
+    if [[ "$status" == "installed" ]]; then
+      printf '[ OK ] package %s\n' "$package"
+    else
+      printf '[FAIL] package %s (status: %s)\n' "$package" "${status:-missing}"
+      failed=1
+    fi
+  done
+fi
 
 kernel_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
 initrd_count="$(find "$ROOTFS/boot" -maxdepth 1 -type f -name 'initrd.img-*' 2>/dev/null | wc -l)"
@@ -45,4 +79,4 @@ if (( kernel_count > 0 )); then echo "[ OK ] kernel image"; else echo "[FAIL] ke
 if (( initrd_count > 0 )); then echo "[ OK ] initramfs image"; else echo "[FAIL] initramfs image"; failed=1; fi
 
 (( failed == 0 )) || exit 1
-echo "Percent base rootfs validation passed."
+echo "Percent Astraea base rootfs validation passed."

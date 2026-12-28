@@ -29,6 +29,15 @@ EOF
 cat > "$ROOTFS/etc/percent-release" <<'EOF'
 PERCENT_CODENAME="astraea"
 EOF
+cat > "$ROOTFS/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_TIMEOUT_STYLE=menu
+GRUB_DISTRIBUTOR="Percent Linux"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+EOF
 cat > "$ROOTFS/etc/apt/sources.list.d/percent.sources" <<'EOF'
 Types: deb
 URIs: https://deb.debian.org/debian

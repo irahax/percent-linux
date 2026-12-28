@@ -29,3 +29,4 @@ check: check-base-manifests check-release-metadata test-rootfs-validator
 	bash -n scripts/test-build-rootfs.sh
 	bash -n system/usr/lib/percent/firstboot-setup
 	python3 -m py_compile scripts/generate-sbom.py
+	bash scripts/test-generate-sbom.sh

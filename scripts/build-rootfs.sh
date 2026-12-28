@@ -36,7 +36,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2
   exit 1
 fi
-for command_name in debootstrap chroot mount umount mountpoint systemctl dpkg-query; do
+for command_name in debootstrap chroot mount umount mountpoint systemctl dpkg-query wget gpgv; do
   command -v "$command_name" >/dev/null || {
     echo "Missing build dependency: $command_name" >&2
     exit 1

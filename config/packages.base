@@ -28,6 +28,8 @@ less
 nano
 vim-tiny
 man-db
+locales
+tzdata
 
 # Init, device management and service supervision
 systemd
@@ -42,6 +44,7 @@ logrotate
 # Kernel and initramfs
 linux-image-amd64
 initramfs-tools
+zstd
 
 # Networking
 iproute2

@@ -1,0 +1,20 @@
+# Minimal base packages for the first rootfs milestone
+apt
+bash
+ca-certificates
+coreutils
+curl
+dbus
+dialog
+e2fsprogs
+iproute2
+iputils-ping
+less
+locales
+man-db
+nano
+network-manager
+sudo
+systemd
+systemd-sysv
+vim-tiny

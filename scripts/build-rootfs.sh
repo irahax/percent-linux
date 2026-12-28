@@ -7,7 +7,7 @@ source "${ROOT_DIR}/config/release.conf"
 # shellcheck disable=SC1091
 source "${ROOT_DIR}/config/kernel.conf"
 
-TARGET="${ROOT_DIR}/build/rootfs"
+TARGET="${PERCENT_ROOTFS_TARGET:-${ROOT_DIR}/build/rootfs}"
 DEBIAN_PACKAGE_FILE="${ROOT_DIR}/config/packages.debian-base"
 PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
 BUILD_SOURCE_TEMPLATE="${ROOT_DIR}/system/etc/apt/sources.list.d/percent-build.sources"
@@ -32,6 +32,8 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2

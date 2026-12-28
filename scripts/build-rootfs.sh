@@ -77,7 +77,7 @@ PERCENT_PACKAGES=("${REPLY[@]}")
 (("${#DEBIAN_PACKAGES[@]}" > 0)) || { echo "Debian base package manifest must not be empty." >&2; exit 1; }
 
 echo "Bootstrapping Debian ${DEBIAN_SUITE} for ${ARCHITECTURE}..."
-debootstrap --arch="$ARCHITECTURE" --variant=minbase \
+debootstrap --arch="$ARCHITECTURE" --variant=minbase --include=ca-certificates \
   --components="$COMPONENTS" --keyring="$KEYRING" \
   "$DEBIAN_SUITE" "$TARGET" "$DEBIAN_MIRROR"
 

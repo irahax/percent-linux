@@ -1,40 +1,33 @@
 # Building Percent Linux Rose
 
-## Build host requirements
+## Root filesystem
 
-Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space. Install the builder:
+Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space.
 
 ```sh
 sudo apt install debootstrap make
-```
-
-## Build
-
-From the repository root:
-
-```sh
 make rootfs
 make validate
 ```
 
-The build bootstraps Debian Trixie, installs the package set in `config/packages.base`, applies Percent release identity, configures the hostname, locale and UTC timezone, prepares a first-boot machine identity, and enables the base networking and time synchronization services.
+This creates a configured Debian-based root filesystem. It is not yet a bootable installer or ISO.
 
-The current bootstrap package set installs Debian's `linux-image-amd64` with `initramfs-tools`. Percent's selected upstream kernel policy is Linux **7.3 LTS** (minimum stable baseline **7.3.11**), documented in `config/kernel.conf`. Linux 7.4 is reserved for optional experimental testing. The 7.3 selection is not yet the kernel installed by this builder; a dedicated signed package/build pipeline and boot validation are still required before switching the rootfs to it.
+## Percent kernel packages
 
-APT signature verification remains enabled.
+The selected upstream target is Linux **7.3.11** from the 7.3 LTS stable line.
 
-## Clean rebuild
-
-The builder deliberately refuses to overwrite a non-empty rootfs. To rebuild from scratch, remove only the generated project output:
+On a Debian/Ubuntu amd64 build host, install the kernel build dependencies:
 
 ```sh
-sudo rm -rf build/rootfs build/manifest.txt
-make rootfs
-make validate
+sudo apt-get update
+sudo apt-get install -y bc bison build-essential flex git libelf-dev libncurses-dev libssl-dev openssl pahole dwarves rsync xz-utils zstd
+make kernel
 ```
 
-## Current boundary
+The build fetches the upstream stable tag, applies Percent's initial x86-64 configuration profile, and creates Debian kernel packages under `build/kernel-packages/`. GitHub Actions performs the same build through `.github/workflows/kernel.yml` and uploads the packages as an artifact.
 
-This creates a configured, kernel-equipped Debian-based root filesystem. It is not yet a bootable installer or ISO: bootloader configuration, partitioning, installer UX, and VM boot testing remain separate tasks. Never test an unverified image by installing it to a physical disk; use a disposable virtual machine first.
+The build profile is an initial generic amd64 baseline, not a fully hardware-tuned configuration. Review the generated packages and test installation, initramfs generation, and boot in a disposable virtual machine before integrating them into the rootfs. The rootfs builder intentionally continues using Debian's kernel until those checks pass.
 
-All build output stays under `build/`; the scripts do not repartition disks or install onto the build host.
+## Safety boundary
+
+Do not install an unverified kernel on the host machine. Keep the existing working kernel available and test new builds in a disposable virtual machine first.

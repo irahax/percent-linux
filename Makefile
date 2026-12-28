@@ -1,4 +1,4 @@
-.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata
+.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator
 
 rootfs:
 	sudo bash scripts/build-rootfs.sh
@@ -15,9 +15,13 @@ check-base-manifests:
 check-release-metadata:
 	bash scripts/validate-release-metadata.sh
 
-check: check-base-manifests check-release-metadata
+test-rootfs-validator:
+	bash scripts/test-rootfs-validator.sh
+
+check: check-base-manifests check-release-metadata test-rootfs-validator
 	bash -n scripts/build-rootfs.sh
 	bash -n scripts/validate-rootfs.sh
 	bash -n scripts/build-kernel-deb.sh
 	bash -n scripts/validate-package-manifests.sh
 	bash -n scripts/validate-release-metadata.sh
+	bash -n scripts/test-rootfs-validator.sh

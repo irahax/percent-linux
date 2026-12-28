@@ -26,7 +26,9 @@ jobs:
       - name: Check required project files
         run: |
           test -s config/release.conf
-          test -s config/packages.base
+          test -s config/packages.debian-base
+          test -f config/packages.percent-base
+          test -s docs/BASE-SYSTEM.md
           test -s system/etc/os-release
           test -s scripts/build-rootfs.sh
           test -s scripts/validate-rootfs.sh

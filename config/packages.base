@@ -43,6 +43,8 @@ cron
 logrotate
 
 # Kernel and initramfs
+# Debian kernel is retained for the bootstrap rootfs until Percent's 7.3 LTS
+# kernel is packaged, integrated, and validated.
 linux-image-amd64
 initramfs-tools
 zstd

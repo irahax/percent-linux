@@ -63,12 +63,13 @@ chmod +x "$ROOTFS/bin/bash" "$ROOTFS/usr/sbin/NetworkManager" "$ROOTFS/usr/bin/a
 printf 'kernel-test\n' > "$ROOTFS/boot/vmlinuz-6.12.0-test"
 printf 'initramfs-test\n' > "$ROOTFS/boot/initrd.img-6.12.0-test"
 
-packages=(
-  apt apt-utils ca-certificates debian-archive-keyring
-  systemd systemd-sysv systemd-resolved systemd-timesyncd udev
-  linux-image-amd64 initramfs-tools network-manager locales tzdata
-  btrfs-progs e2fsprogs dosfstools
+mapfile -t packages < <(
+  grep -hEv '^[[:space:]]*(#|$)' \
+    "$ROOT_DIR/config/packages.debian-base" \
+    "$ROOT_DIR/config/packages.percent-base" |
+    sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
 )
+
 : > "$ROOTFS/var/lib/dpkg/status"
 for package in "${packages[@]}"; do
   cat >> "$ROOTFS/var/lib/dpkg/status" <<EOF

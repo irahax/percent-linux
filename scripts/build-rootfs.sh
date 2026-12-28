@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-source "\${ROOT_DIR}/config/release.conf"
+source "${ROOT_DIR}/config/release.conf"
 # shellcheck disable=SC1091
-source "\${ROOT_DIR}/config/kernel.conf"
+source "${ROOT_DIR}/config/kernel.conf"
 
-TARGET="\${ROOT_DIR}/build/rootfs"
-DEBIAN_PACKAGE_FILE="\${ROOT_DIR}/config/packages.debian-base"
-PERCENT_PACKAGE_FILE="\${ROOT_DIR}/config/packages.percent-base"
+TARGET="${ROOT_DIR}/build/rootfs"
+DEBIAN_PACKAGE_FILE="${ROOT_DIR}/config/packages.debian-base"
+PERCENT_PACKAGE_FILE="${ROOT_DIR}/config/packages.percent-base"
 KEYRING="/usr/share/keyrings/debian-archive-keyring.gpg"
 COMPONENTS="main,contrib,non-free,non-free-firmware"
 MOUNT_POINTS=()
@@ -19,8 +19,8 @@ cleanup() {
   local status=$?
   local index all_unmounted=1
   trap - EXIT
-  for ((index=\${#MOUNT_POINTS[@]}-1; index>=0; index--)); do
-    umount -R "\${MOUNT_POINTS[index]}" 2>/dev/null || true
+  for ((index=${#MOUNT_POINTS[@]}-1; index>=0; index--)); do
+    umount -R "${MOUNT_POINTS[index]}" 2>/dev/null || true
   done
   for virtual_fs in dev proc sys run; do
     mountpoint -q "$TARGET/$virtual_fs" 2>/dev/null && all_unmounted=0
@@ -32,7 +32,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ "\${EUID}" -ne 0 ]]; then
+if [[ "${EUID}" -ne 0 ]]; then
   echo "Run with elevated privileges: sudo $0" >&2
   exit 1
 fi
@@ -63,7 +63,7 @@ mkdir -p "$TARGET"
 read_package_manifest() {
   local manifest="$1"
   mapfile -t REPLY < <(grep -Ev '^[[:space:]]*(#|$)' "$manifest" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-  for package in "\${REPLY[@]}"; do
+  for package in "${REPLY[@]}"; do
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || {
       echo "Invalid package name in $manifest: $package" >&2
       return 1
@@ -71,12 +71,12 @@ read_package_manifest() {
   done
 }
 read_package_manifest "$DEBIAN_PACKAGE_FILE"
-DEBIAN_PACKAGES=("\${REPLY[@]}")
+DEBIAN_PACKAGES=("${REPLY[@]}")
 read_package_manifest "$PERCENT_PACKAGE_FILE"
-PERCENT_PACKAGES=("\${REPLY[@]}")
-(("\${#DEBIAN_PACKAGES[@]}" > 0)) || { echo "Debian base package manifest must not be empty." >&2; exit 1; }
+PERCENT_PACKAGES=("${REPLY[@]}")
+(("${#DEBIAN_PACKAGES[@]}" > 0)) || { echo "Debian base package manifest must not be empty." >&2; exit 1; }
 
-echo "Bootstrapping Debian \${DEBIAN_SUITE} for \${ARCHITECTURE}..."
+echo "Bootstrapping Debian ${DEBIAN_SUITE} for ${ARCHITECTURE}..."
 debootstrap --arch="$ARCHITECTURE" --variant=minbase \
   --components="$COMPONENTS" --keyring="$KEYRING" \
   "$DEBIAN_SUITE" "$TARGET" "$DEBIAN_MIRROR"
@@ -104,14 +104,14 @@ for virtual_fs in dev proc sys run; do
   mount --make-rslave "$TARGET/$virtual_fs"
 done
 
-echo "Installing Debian foundation packages (\${#DEBIAN_PACKAGES[@]})..."
+echo "Installing Debian foundation packages (${#DEBIAN_PACKAGES[@]})..."
 DEBIAN_FRONTEND=noninteractive chroot "$TARGET" apt-get -o Acquire::Retries=3 update
 DEBIAN_FRONTEND=noninteractive chroot "$TARGET" apt-get -o Dpkg::Options::=--force-confold \
-  install -y --no-install-recommends "\${DEBIAN_PACKAGES[@]}"
-if (("\${#PERCENT_PACKAGES[@]}" > 0)); then
-  echo "Installing Percent integration packages (\${#PERCENT_PACKAGES[@]})..."
+  install -y --no-install-recommends "${DEBIAN_PACKAGES[@]}"
+if (("${#PERCENT_PACKAGES[@]}" > 0)); then
+  echo "Installing Percent integration packages (${#PERCENT_PACKAGES[@]})..."
   DEBIAN_FRONTEND=noninteractive chroot "$TARGET" apt-get -o Dpkg::Options::=--force-confold \
-    install -y --no-install-recommends "\${PERCENT_PACKAGES[@]}"
+    install -y --no-install-recommends "${PERCENT_PACKAGES[@]}"
 else
   echo "No separately packaged Percent components are selected yet."
 fi
@@ -142,7 +142,7 @@ systemctl --root="$TARGET" enable systemd-timesyncd.service
 systemctl --root="$TARGET" enable systemd-resolved.service
 ln -snf /run/systemd/resolve/stub-resolv.conf "$TARGET/etc/resolv.conf"
 
-dpkg-query --admindir="$TARGET/var/lib/dpkg" -W -f='\${db:Status-Status}\n' apt |
+dpkg-query --admindir="$TARGET/var/lib/dpkg" -W -f='${db:Status-Status}\n' apt |
   grep -qx 'installed'
 chroot "$TARGET" apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
@@ -156,8 +156,8 @@ manifest_tmp="$ROOT_DIR/build/manifest.txt.tmp"
   printf 'codename=%s\n' "$PERCENT_CODENAME"
   printf 'debian_suite=%s\n' "$DEBIAN_SUITE"
   printf 'architecture=%s\n' "$ARCHITECTURE"
-  printf 'debian_base_package_count=%s\n' "\${#DEBIAN_PACKAGES[@]}"
-  printf 'percent_base_package_count=%s\n' "\${#PERCENT_PACKAGES[@]}"
+  printf 'debian_base_package_count=%s\n' "${#DEBIAN_PACKAGES[@]}"
+  printf 'percent_base_package_count=%s\n' "${#PERCENT_PACKAGES[@]}"
   printf 'kernel_package=%s\n' 'linux-image-amd64'
   printf 'kernel_package_source=%s\n' 'debian-trixie'
   printf 'kernel_target_policy=%s\n' "$PERCENT_KERNEL_POLICY"

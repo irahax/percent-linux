@@ -21,10 +21,10 @@ grep -Fq '$directory$git_branch$cmd_duration' "$STARSHIP_CONFIG"
 grep -Fq 'system/etc/percent/starship.toml' "$BUILDER"
 grep -Fq 'system/etc/fish/conf.d/percent-starship.fish' "$BUILDER"
 
-# Guard against escaped "\\n" sequences replacing Markdown line breaks.
+# Guard against escaped "\n" sequences replacing Markdown line breaks.
 grep -Fq '## Fish and terminal prompt' "$DOC"
-if grep -Fq '\\n' "$DOC"; then
-  echo "Terminal prompt documentation contains literal \\n sequences." >&2
+if grep -Fq '\n' "$DOC"; then
+  echo "Terminal prompt documentation contains literal \n sequences." >&2
   exit 1
 fi
 

@@ -150,10 +150,10 @@ EOF
   : > "$ROOTFS/var/lib/dpkg/info/$package.md5sums"
 done
 
-echo "Test 1/11: valid rootfs fixture must pass"
+echo "Test 1/12: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/11: broken resolver link must fail"
+echo "Test 2/12: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -163,14 +163,14 @@ fi
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "Test 3/11: missing initramfs must fail"
+echo "Test 3/12: missing initramfs must fail"
 rm "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a kernel without its initramfs." >&2
   exit 1
 fi
 
-echo "Test 4/11: missing required package must fail"
+echo "Test 4/12: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
 rm -f "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list" "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
@@ -183,7 +183,7 @@ mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
 
-echo "Test 5/11: missing Debian archive keyring must fail"
+echo "Test 5/12: missing Debian archive keyring must fail"
 mv "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" "$TMP_DIR/keyring.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without the Debian archive keyring." >&2
@@ -191,7 +191,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/keyring.backup" "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
 
-echo "Test 6/11: missing CA bundle must fail"
+echo "Test 6/12: missing CA bundle must fail"
 mv "$ROOTFS/etc/ssl/certs/ca-certificates.crt" "$TMP_DIR/ca.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without its CA bundle." >&2
@@ -199,7 +199,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/ca.backup" "$ROOTFS/etc/ssl/certs/ca-certificates.crt"
 
-echo "Test 7/11: missing NetworkManager DNS integration must fail"
+echo "Test 7/12: missing NetworkManager DNS integration must fail"
 mv "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" "$TMP_DIR/dns.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted missing NetworkManager DNS integration." >&2
@@ -207,7 +207,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/dns.backup" "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
-echo "Test 8/11: duplicate APT source must fail"
+echo "Test 8/12: duplicate APT source must fail"
 cp "$ROOTFS/etc/apt/sources.list.d/percent.sources" "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted duplicate APT sources." >&2
@@ -215,7 +215,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 
-echo "Test 9/11: missing tty1 first-boot gate must fail"
+echo "Test 9/12: missing tty1 first-boot gate must fail"
 mv "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" "$TMP_DIR/getty-firstboot.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a tty1 getty without a first-boot gate." >&2
@@ -223,14 +223,15 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/getty-firstboot.backup" "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
 
-echo "Test 10/11: missing UEFI GRUB modules must fail"
+echo "Test 10/12: missing UEFI GRUB modules must fail"
 rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2
   exit 1
 fi
+touch "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 
-echo "Test 11/11: missing AppArmor boot arguments must fail"
+echo "Test 11/12: missing AppArmor boot arguments must fail"
 cp "$ROOTFS/etc/default/grub" "$TMP_DIR/grub.backup"
 sed -i 's/ apparmor=1 security=apparmor//' "$ROOTFS/etc/default/grub"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -238,5 +239,13 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   exit 1
 fi
 mv "$TMP_DIR/grub.backup" "$ROOTFS/etc/default/grub"
+
+echo "Test 12/12: missing Bluetooth service must fail"
+mv "$ROOTFS/etc/systemd/system/multi-user.target.wants/bluetooth.service" "$TMP_DIR/bluetooth.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a rootfs without the Bluetooth service." >&2
+  exit 1
+fi
+mv "$TMP_DIR/bluetooth.backup" "$ROOTFS/etc/systemd/system/multi-user.target.wants/bluetooth.service"
 
 echo "All rootfs validator tests passed."

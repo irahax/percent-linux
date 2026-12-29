@@ -59,6 +59,7 @@ for option in \
   'CONFIG_SECURITY=y' \
   'CONFIG_SECURITY_APPARMOR=y' \
   'CONFIG_DEFAULT_SECURITY_APPARMOR=y' \
+  'CONFIG_ACPI_BATTERY=y' \
   'CONFIG_BT=y' \
   'CONFIG_BT_HCIBTUSB=y' \
   'CONFIG_SND_HDA_INTEL=m' \
@@ -69,8 +70,12 @@ for option in \
   }
 done
 
+grep -Eq '^CONFIG_LSM="[^"]*apparmor[^"]*"$' "$config_file" || {
+  echo "AppArmor is not present in the packaged kernel LSM order." >&2
+  exit 1
+}
+
 module_patterns=(
-grep -Eq '^CONFIG_LSM="[^"]*apparmor[^"]*"
   'iwlwifi.ko*'
   'ath9k.ko*'
   'rtw88_8822be.ko*'
@@ -96,28 +101,4 @@ for pattern in "${module_patterns[@]}"; do
   fi
 done
 
-echo "Kernel Debian packages, exact release string, image, hardware modules, dm-crypt and embedded config are valid."
- "$config_file" || {
-  echo "AppArmor is not present in the packaged kernel LSM order." >&2
-  exit 1
-}
-
-  'iwlwifi.ko*'
-  'ath9k.ko*'
-  'rtw88_8822be.ko*'
-  'rtw89_8852be.ko*'
-  'mt7921e.ko*'
-  'i915.ko*'
-  'radeon.ko*'
-  'amdgpu.ko*'
-  'nouveau.ko*'
-  'dm-crypt.ko*'
-)
-for pattern in "${module_patterns[@]}"; do
-  if ! find "$module_dir" -type f -name "$pattern" -print -quit | grep -q .; then
-    echo "Expected hardware/crypto module is missing from the package: $pattern" >&2
-    exit 1
-  fi
-done
-
-echo "Kernel Debian packages, exact release string, image, hardware modules, dm-crypt and embedded config are valid."
+echo "Kernel Debian packages, exact release string, image, hardware modules, security, audio, Bluetooth and dm-crypt are valid."

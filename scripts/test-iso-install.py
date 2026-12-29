@@ -95,8 +95,9 @@ def main():
     def run(command):
         # The quotes keep the echoed command line from matching the marker.
         vm.send(f'{command}; echo "RC""=$?"')
-        match = vm.expect(r"RC=(\d+)", 180)
-        if match.group(1) != "0":
+        match = vm.expect(r"(?s)(.*?)RC=(\d+)", 180)
+        if match.group(2) != "0":
+            print(match.group(1)[-3000:])
             sys.exit(f"command failed: {command}")
 
     def sudo(command):

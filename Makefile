@@ -1,4 +1,4 @@
-.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator
+.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator test-terminal-config
 
 rootfs:
 	sudo bash scripts/build-rootfs.sh
@@ -18,7 +18,7 @@ check-release-metadata:
 test-rootfs-validator:
 	bash scripts/test-rootfs-validator.sh
 
-check: check-base-manifests check-release-metadata test-rootfs-validator
+check: check-base-manifests check-release-metadata test-rootfs-validator test-terminal-config
 	bash -n scripts/build-rootfs.sh
 	bash -n scripts/validate-rootfs.sh
 	bash -n scripts/build-kernel-deb.sh
@@ -30,3 +30,6 @@ check: check-base-manifests check-release-metadata test-rootfs-validator
 	bash -n system/usr/lib/percent/firstboot-setup
 	python3 -m py_compile scripts/generate-sbom.py
 	bash scripts/test-generate-sbom.sh
+
+test-terminal-config:
+	bash scripts/test-terminal-config.sh

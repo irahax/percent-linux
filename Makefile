@@ -4,7 +4,7 @@ rootfs:
 	sudo bash scripts/build-rootfs.sh
 
 validate:
-	bash scripts/validate-rootfs.sh
+	sudo bash scripts/validate-rootfs.sh
 
 kernel:
 	bash scripts/build-kernel-deb.sh

@@ -85,6 +85,7 @@ logrotate
 # kernel package has passed package, initramfs, VM and hardware validation.
 linux-image-amd64
 initramfs-tools
+cryptsetup-initramfs
 zstd
 
 # Bootloader tooling: ship BIOS and UEFI modules, but do not write to a disk
@@ -119,10 +120,14 @@ smartmontools
 strace
 acpi
 intel-microcode
+amd64-microcode
 firmware-linux-free
 firmware-linux-nonfree
+firmware-amd-graphics
 firmware-iwlwifi
 firmware-realtek
+firmware-atheros
+firmware-mediatek
 
 # Storage, encryption and filesystem support
 e2fsprogs

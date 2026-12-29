@@ -28,6 +28,7 @@ type Config struct {
 	Hostname   string   `json:"hostname"`
 	Username   string   `json:"username"`
 	Disk       Disk     `json:"disk"`
+	Cmdline    string   `json:"kernel_cmdline"`
 
 	Password string `json:"-"`
 	LUKSPass string `json:"-"`
@@ -47,6 +48,15 @@ var (
 
 var reservedUsers = []string{"root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news",
 	"uucp", "proxy", "www-data", "backup", "list", "irc", "nobody", "sudo", "users", "staff", "adm"}
+
+var reCmdline = regexp.MustCompile(`^[A-Za-z0-9_.,=:/ -]*$`)
+
+func validCmdline(s string) error {
+	if !reCmdline.MatchString(s) {
+		return fmt.Errorf("kernel options may not contain quotes or shell characters")
+	}
+	return nil
+}
 
 func validHostname(s string) error {
 	if !reHost.MatchString(s) {
@@ -190,6 +200,26 @@ func (c Config) Problems() []string {
 	}
 	if len(c.Password) < 12 {
 		add("user password needs at least 12 characters")
+	}
+	if err := validCmdline(c.Cmdline); err != nil {
+		add("%v", err)
+	}
+	// These values reach config files of the installed system.
+	for _, v := range []string{c.Locale, c.Keyboard, c.Timezone} {
+		if !reCmdline.MatchString(v) || v == "" || strings.Contains(v, "..") {
+			add("invalid locale, keyboard or time zone")
+		}
+	}
+	if !slices.Contains([]string{"bash", "zsh", "fish"}, c.Shell) {
+		add("unknown shell")
+	}
+	for _, v := range c.Subvolumes {
+		if !slices.Contains([]string{"@home", "@log", "@cache"}, v) {
+			add("unknown subvolume")
+		}
+	}
+	if !slices.Contains([]string{"zstd:1", "zstd:3", "zstd:9", "lzo", "none"}, c.Compress) {
+		add("unknown compression")
 	}
 	if err := validExtra(c.Extra); err != nil {
 		add("%v", err)

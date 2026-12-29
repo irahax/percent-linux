@@ -82,6 +82,9 @@ type model struct {
 	input, first string // first holds a password awaiting confirmation
 	err, notice  string
 	w, h, phase  int
+	execute      bool // allowed to run the plan (live system only)
+	confirming   bool
+	installed    bool
 }
 
 type tick struct{}
@@ -200,7 +203,7 @@ func buildSteps() []step {
 
 	return []step{
 		{id: "welcome", title: "Welcome to Percent Linux", kind: kInfo,
-			help: "Choose your system one step at a time.\nThis version is a dry run: no disk is written."},
+			help: "Choose your system one step at a time.\nNothing changes until you confirm on the review screen."},
 		choice("locale", "Language and locale", "System messages and formats.", func(m *model) *string { return &m.cfg.Locale },
 			"en_US.UTF-8", "en_GB.UTF-8", "fa_IR.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8", "tr_TR.UTF-8"),
 		choice("keyboard", "Keyboard layout", "", func(m *model) *string { return &m.cfg.Keyboard }, "us", "us,ir", "gb", "de", "fr", "tr"),
@@ -226,6 +229,8 @@ func buildSteps() []step {
 			"SSH server", "Bluetooth", "Printing (CUPS)", "Firewall (ufw)"),
 		text("extra", "Extra packages", "Space-separated Debian package names, or leave empty.",
 			func(m *model) *string { return &m.cfg.Extra }, validExtra),
+		text("cmdline", "Extra kernel options", "Leave empty unless you need them.",
+			func(m *model) *string { return &m.cfg.Cmdline }, validCmdline),
 		yesNo("firmware", "Keep non-free firmware?", "Many Wi-Fi and graphics chips need it.",
 			func(m *model) *bool { return &m.cfg.Firmwares }),
 		text("hostname", "Computer name", "", func(m *model) *string { return &m.cfg.Hostname }, validHostname),
@@ -281,6 +286,12 @@ func (m *model) move(d int) {
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case installDone:
+		if msg.err != nil {
+			m.err = "installation failed: " + msg.err.Error() + " (see " + logPath + ")"
+		} else {
+			m.installed, m.notice = true, "installed. Remove the live medium and reboot."
+		}
 	case tick:
 		m.phase++
 		return m, nextTick()
@@ -310,6 +321,15 @@ func (m *model) key(key, typed string) tea.Cmd {
 	s := m.steps[m.idx]
 	if m.editing() {
 		m.editKey(key, typed)
+		return nil
+	}
+	if m.confirming {
+		return m.confirmKey(key, typed)
+	}
+	if m.installed {
+		if key == "q" {
+			return tea.Quit
+		}
 		return nil
 	}
 	m.err = ""
@@ -389,6 +409,15 @@ func (m *model) key(key, typed string) tea.Cmd {
 		switch key {
 		case "s":
 			m.save()
+		case "i":
+			if !m.execute {
+				break
+			}
+			if probs := m.cfg.Problems(); len(probs) > 0 {
+				m.err = probs[0]
+			} else {
+				m.confirming, m.input, m.notice = true, "", ""
+			}
 		case "q":
 			return tea.Quit
 		}
@@ -408,6 +437,32 @@ func dropLast(s string) string {
 const sizePrompt = "new size (e.g. 40G, 512M, rest):"
 
 func (m model) editing() bool { return m.notice == sizePrompt }
+
+type installDone struct{ err error }
+
+func (m *model) confirmKey(key, typed string) tea.Cmd {
+	switch key {
+	case "esc":
+		m.confirming, m.input, m.err = false, "", ""
+	case "backspace":
+		m.input = dropLast(m.input)
+	case "enter":
+		if m.input != m.cfg.Disk.Path {
+			m.err = "type " + m.cfg.Disk.Path + " exactly, or press esc"
+			return nil
+		}
+		m.confirming, m.input, m.err = false, "", ""
+		cmd, err := installCommand(m.cfg)
+		if err != nil {
+			m.err = err.Error()
+			return nil
+		}
+		return tea.ExecProcess(cmd, func(err error) tea.Msg { return installDone{err} })
+	default:
+		m.input += typed
+	}
+	return nil
+}
 
 func (m *model) editKey(key, typed string) {
 	switch key {
@@ -666,6 +721,9 @@ func (m model) body(width int) string {
 		for _, p := range c.Problems() {
 			rows = append(rows, alert("✗ "+p))
 		}
+		if m.confirming {
+			rows = append(rows, "", alert("This changes "+c.Disk.Path+". Type its path to install:"), "> "+m.input+"▏")
+		}
 		b = lipgloss.NewStyle().Foreground(cText).Width(width).Render(strings.Join(rows, "\n"))
 	}
 	if b != "" {
@@ -683,10 +741,19 @@ func (m model) keys() string {
 	case kInput:
 		return "enter next · ctrl+u clear · esc back"
 	case kReview:
+		if m.installed {
+			return "q quit"
+		}
+		if m.execute {
+			return "i install · s save plan · q quit · esc back"
+		}
 		return "s save plan · q quit · esc back"
 	}
 	return "↑↓ move · enter next · esc back"
 }
+
+var consoleGlyphs = strings.NewReplacer("╭", "┌", "╮", "┐", "╰", "└", "╯", "┘",
+	"━", "─", "▌", ">", "▏", "_", "•", "*", "✓", "+", "✗", "x", "…", ".", "→", ">")
 
 func (m model) render() string {
 	if m.w > 0 && (m.w < 60 || m.h < 22) {
@@ -700,7 +767,7 @@ func (m model) render() string {
 	done := (m.idx + 1) * 28 / len(m.steps)
 	progress := paint(cText, strings.Repeat("━", done)) + paint(cLine, strings.Repeat("━", 28-done)) +
 		paint(cMuted, fmt.Sprintf("  %d/%d", m.idx+1, len(m.steps)))
-	top := lipgloss.JoinVertical(lipgloss.Center, banner(m.phase/2), paint(cSub, "dry run · nothing is written"), progress)
+	top := lipgloss.JoinVertical(lipgloss.Center, banner(m.phase/2), paint(cSub, map[bool]string{false: "dry run · nothing is written", true: "live installer"}[m.execute]), progress)
 
 	content := m.body(inner)
 	if m.err != "" {
@@ -711,11 +778,14 @@ func (m model) render() string {
 	// Clip so that the header and key hints stay on screen.
 	lines := strings.Split(content, "\n")
 	if room := h - lipgloss.Height(top) - 6; room > 0 && len(lines) > room {
-		lines = append(lines[:room-1], paint(cMuted, "… enlarge the terminal to see everything"))
+		lines = append([]string{paint(cMuted, "… enlarge the terminal to see everything")}, lines[len(lines)-room+1:]...)
 	}
 	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(cLine).
 		Padding(1, 2).Width(inner + 6).Render(strings.Join(lines, "\n"))
 	page := lipgloss.JoinVertical(lipgloss.Center, top, box, paint(cMuted, m.keys()))
+	if os.Getenv("TERM") == "linux" {
+		page = consoleGlyphs.Replace(page)
+	}
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, page)
 }
 

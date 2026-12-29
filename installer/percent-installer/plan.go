@@ -150,8 +150,9 @@ func (c Config) rootFS() string {
 func (c Config) SystemScript() []string {
 	var s []string
 	add := func(f string, a ...any) { s = append(s, fmt.Sprintf(f, a...)) }
-	add(`tar --extract --gzip --numeric-owner --xattrs --acls -f "$ROOTFS" -C "$TARGET"`)
-	add(`genfstab -U "$TARGET" > "$TARGET/etc/fstab"`)
+	add(`unsquashfs -f -d "$TARGET" "$ROOTFS"`)
+	// subvolid would pin mounts to the old subvolume and break rollback.
+	add(`genfstab -U "$TARGET" | sed 's/subvolid=[0-9]*,//g' > "$TARGET/etc/fstab"`)
 	add(`for d in dev proc sys run; do mount --rbind "/$d" "$TARGET/$d" && mount --make-rslave "$TARGET/$d"; done`)
 	if c.Encrypt {
 		for _, p := range c.Disk.Parts {
@@ -172,9 +173,16 @@ func (c Config) SystemScript() []string {
 	} else {
 		add(`sed -i 's/ non-free-firmware//g; s/ non-free//g' "$TARGET/etc/apt/sources.list.d/percent.sources"`)
 	}
+	// Drop everything that only belongs to the live system.
+	add(`rm -rf "$TARGET/etc/systemd/system/getty@tty1.service.d/20-percent-live.conf" "$TARGET/etc/systemd/system/percent-autoinstall.service" "$TARGET/etc/systemd/system/multi-user.target.wants/percent-autoinstall.service" "$TARGET/usr/sbin/percent-installer" "$TARGET/usr/lib/percent/autoinstall" "$TARGET/root/.bash_profile"`)
+	add(`chroot "$TARGET" apt-get purge -y live-boot live-boot-initramfs-tools live-boot-doc`)
 	if pkgs := c.packages(); len(pkgs) > 0 {
-		add(`chroot "$TARGET" apt-get update`)
-		add(`chroot "$TARGET" apt-get install -y %s`, strings.Join(pkgs, " "))
+		// Only missing packages need the network.
+		add(`missing=""; for p in %s; do chroot "$TARGET" dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || missing="$missing $p"; done`, strings.Join(pkgs, " "))
+		add(`if [[ -n "$missing" ]]; then chroot "$TARGET" apt-get update && chroot "$TARGET" apt-get install -y $missing; fi`)
+	}
+	if c.Cmdline != "" {
+		add(`printf 'GRUB_CMDLINE_LINUX=%%s\n' %s >> "$TARGET/etc/default/grub"`, quote(`"`+c.Cmdline+`"`))
 	}
 	for _, svc := range c.Services {
 		add(`chroot "$TARGET" systemctl enable %s`, servicePackages[svc].unit)
@@ -191,18 +199,34 @@ func (c Config) SystemScript() []string {
 	add(`chroot "$TARGET" update-initramfs -u -k all`)
 	if c.Firmware == "uefi" {
 		add(`chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Percent`)
+		if c.Mode == "erase" {
+			add(`chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable`)
+		}
 	} else {
 		add(`chroot "$TARGET" grub-install --target=i386-pc %s`, quote(c.Disk.Path))
 	}
 	add(`chroot "$TARGET" update-grub`)
-	add(`umount -R "$TARGET"`)
+	add("cleanup")
+	add("trap - EXIT")
 	return s
 }
 
 // Script is the full plan as a reviewable shell script. It holds no secrets.
 func (c Config) Script() string {
-	head := []string{"#!/bin/bash", "# Percent Linux install plan. Review only: not yet tested end to end.",
-		"set -Eeuo pipefail", `: "${ROOTFS:?}" "${USER_PASSWORD:?}"`, "TARGET=${TARGET:-/mnt/percent}", `mkdir -p "$TARGET"`, ""}
+	head := []string{"#!/bin/bash", "# Percent Linux install plan. This erases or changes disks.",
+		"set -Eeuo pipefail", `: "${ROOTFS:?}" "${USER_PASSWORD:?}"`, "TARGET=${TARGET:-/mnt/percent}", `mkdir -p "$TARGET"`,
+		"export DEBIAN_FRONTEND=noninteractive PERCENT_NO_SNAPSHOT=1",
+		"cleanup() {", `  swapoff "$TARGET/swap/swapfile" 2>/dev/null || true`}
+	for _, p := range c.Disk.Parts {
+		if !p.Delete && p.Mount == "swap" {
+			head = append(head, fmt.Sprintf("  swapoff %s 2>/dev/null || true", quote(p.Path)))
+		}
+	}
+	head = append(head, `  umount -R "$TARGET" 2>/dev/null || umount -R -l "$TARGET" 2>/dev/null || true`)
+	if c.Encrypt {
+		head = append(head, "  cryptsetup close percent-root 2>/dev/null || true")
+	}
+	head = append(head, "}", "trap cleanup EXIT", "")
 	if c.Encrypt {
 		head = slices.Insert(head, 4, `: "${LUKS_PASSPHRASE:?}"`)
 	}

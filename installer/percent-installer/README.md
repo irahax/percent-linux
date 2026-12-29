@@ -12,9 +12,9 @@ and `percent-install.sh` (the commands that would run).
 
 ## Status
 
-The interface, layout checks and plan generation work. The installer does **not**
-execute the plan. The disk section has been run on loop devices; the system
-section (rootfs extraction, chroot, GRUB) is untested.
+`--execute` installs, and is accepted only on the Percent live system. The ISO
+(`scripts/build-iso.sh`) is tested in QEMU by `scripts/test-iso-install.py`.
+Not yet tested on real hardware. Manual mode does not add other systems to GRUB.
 
 A live image running the plan needs: `fdisk`, `parted`, `btrfs-progs`,
 `dosfstools`, `e2fsprogs`, `xfsprogs`, `cryptsetup`, `arch-install-scripts`

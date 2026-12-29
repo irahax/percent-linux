@@ -105,7 +105,7 @@ cmd_create() {
       *) usage ;;
     esac
   done
-  if ((optional)) && ! supported; then exit 0; fi
+  if ((optional)) && { [[ -n "${PERCENT_NO_SNAPSHOT:-}" ]] || ! supported; }; then exit 0; fi
   open_top
   local id
   id="$(new_generation)"

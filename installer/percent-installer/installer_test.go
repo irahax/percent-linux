@@ -162,3 +162,41 @@ func TestManualEditorNeverFormatsByAccident(t *testing.T) {
 		t.Fatalf("partition not restored: %+v", p)
 	}
 }
+
+func TestUnattendedRejectsUnsafeInput(t *testing.T) {
+	t.Setenv("USER_PASSWORD", "a-long-password")
+	good := `{"disk_mode":"erase","username":"irahax","disk":{"Path":"/dev/nvme0n1"}}`
+	if _, err := loadUnattended([]byte(good), "uefi", demoDisks()); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		`{"disk_mode":"manual","username":"irahax","disk":{"Path":"/dev/nvme0n1"}}`,
+		`{"username":"irahax","disk":{"Path":"/dev/missing"}}`,
+		`{"username":"irahax","shell":"bash;reboot","disk":{"Path":"/dev/nvme0n1"}}`,
+		`{"username":"irahax","kernel_cmdline":"x\"; reboot","disk":{"Path":"/dev/nvme0n1"}}`,
+		`{"username":"irahax","timezone":"../../etc/shadow","disk":{"Path":"/dev/nvme0n1"}}`,
+	} {
+		if _, err := loadUnattended([]byte(bad), "uefi", demoDisks()); err == nil {
+			t.Error("accepted", bad)
+		}
+	}
+}
+
+func TestInstallNeedsTypedConfirmation(t *testing.T) {
+	m := newModel("bios", demoDisks(), "unused")
+	m.cfg = ready("bios")
+	if err := m.cfg.prepareErase(demoDisks()[0]); err != nil {
+		t.Fatal(err)
+	}
+	m.idx = len(m.steps) - 1
+	m.key("i", "i")
+	if m.confirming {
+		t.Fatal("dry run offered to install")
+	}
+	m.execute = true
+	m.key("i", "i")
+	m.input = "/dev/sdb"
+	if cmd := m.key("enter", ""); cmd != nil || m.err == "" {
+		t.Fatal("installed without the exact disk path")
+	}
+}

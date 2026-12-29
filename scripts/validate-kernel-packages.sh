@@ -87,6 +87,8 @@ grep -Eq '^CONFIG_LSM="[^"]*apparmor[^"]*"$' "$config_file" || {
 
 module_patterns=(
   'iwlwifi.ko*'
+  'brcmfmac.ko*'
+  'brcmsmac.ko*'
   'ath9k.ko*'
   'rtw88_8822be.ko*'
   'rtw89_8852be.ko*'

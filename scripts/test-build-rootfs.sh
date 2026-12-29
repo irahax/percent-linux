@@ -98,9 +98,11 @@ cat > "$MOUNT_MOCK_BIN/mountpoint" <<'STUB'
 set -Eeuo pipefail
 [[ "${1:-}" == "-q" ]] || exit 2
 path="${2:-}"
-for virtual_fs in dev proc sys run; do
-  [[ "$path" == "$MOCK_MOUNT_TARGET/$virtual_fs" ]] && exit 0
-done
+# The builder may canonicalize its target path; the test only needs to
+# distinguish the four mocked bind mounts from the unmounted target root.
+case "$path" in
+  */dev|*/proc|*/sys|*/run) exit 0 ;;
+esac
 exit 1
 STUB
 cat > "$MOUNT_MOCK_BIN/mount" <<'STUB'
@@ -119,7 +121,7 @@ STUB
 chmod 0755 "$MOUNT_MOCK_BIN/"*
 
 if env MOCK_DEBOOTSTRAP_MODE=mount-cleanup \
-  MOCK_MOUNT_TARGET="$UNMOUNT_TARGET" MOCK_UMOUNT_LOG="$UNMOUNT_LOG" \
+  MOCK_UMOUNT_LOG="$UNMOUNT_LOG" \
   PERCENT_ROOTFS_TARGET="$UNMOUNT_TARGET" \
   PATH="$MOUNT_MOCK_BIN:$MOCK_BIN:$PATH" \
   bash "$BUILDER" > "$TMP_DIR/umount-failure.log" 2>&1; then

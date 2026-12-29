@@ -5,9 +5,12 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILDER="$ROOT_DIR/scripts/build-rootfs.sh"
 TMP_DIR="$(mktemp -d)"
 MOCK_BIN="$TMP_DIR/mock-bin"
+MOUNT_MOCK_BIN="$TMP_DIR/mount-mock-bin"
 FAIL_TARGET="$TMP_DIR/fail-rootfs"
 INTERRUPT_TARGET="$TMP_DIR/interrupted-rootfs"
+UNMOUNT_TARGET="$TMP_DIR/umount-failure-rootfs"
 SIGNAL_MARKER="$TMP_DIR/debootstrap-started"
+UNMOUNT_LOG="$TMP_DIR/umount.log"
 BUILDER_PID=""
 
 cleanup() {
@@ -25,7 +28,7 @@ if [[ "$EUID" -ne 0 ]]; then
 fi
 command -v setsid >/dev/null || { echo "Missing test dependency: setsid" >&2; exit 2; }
 
-mkdir -p "$MOCK_BIN"
+mkdir -p "$MOCK_BIN" "$MOUNT_MOCK_BIN"
 cat > "$MOCK_BIN/debootstrap" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -36,17 +39,24 @@ for argument in "$@"; do
   target="$argument"
 done
 target="$previous"
-mkdir -p "$target"
+mkdir -p "$target"/{dev,proc,sys,run}
 printf '%s\n' 'partial-bootstrap-data' > "$target/partial-state"
-if [[ "${MOCK_DEBOOTSTRAP_MODE:-fail}" == "interrupt" ]]; then
-  : > "$MOCK_MARKER"
-  while true; do sleep 1; done
-fi
-exit 42
+case "${MOCK_DEBOOTSTRAP_MODE:-fail}" in
+  interrupt)
+    : > "$MOCK_MARKER"
+    while true; do sleep 1; done
+    ;;
+  mount-cleanup)
+    exit 0
+    ;;
+  *)
+    exit 42
+    ;;
+esac
 STUB
 chmod 0755 "$MOCK_BIN/debootstrap"
 
-echo "Test 1/2: failed bootstrap removes its partial target"
+echo "Test 1/3: failed bootstrap removes its partial target"
 if env PERCENT_ROOTFS_TARGET="$FAIL_TARGET" PATH="$MOCK_BIN:$PATH" \
   bash "$BUILDER" > "$TMP_DIR/failure.log" 2>&1; then
   echo "Builder unexpectedly succeeded when debootstrap failed." >&2
@@ -54,7 +64,7 @@ if env PERCENT_ROOTFS_TARGET="$FAIL_TARGET" PATH="$MOCK_BIN:$PATH" \
 fi
 [[ ! -e "$FAIL_TARGET" ]]
 
-echo "Test 2/2: SIGTERM during bootstrap runs cleanup"
+echo "Test 2/3: SIGTERM during bootstrap runs cleanup"
 setsid env MOCK_DEBOOTSTRAP_MODE=interrupt MOCK_MARKER="$SIGNAL_MARKER" \
   PERCENT_ROOTFS_TARGET="$INTERRUPT_TARGET" PATH="$MOCK_BIN:$PATH" \
   bash "$BUILDER" > "$TMP_DIR/interrupted.log" 2>&1 &
@@ -82,4 +92,44 @@ if [[ "$status" -eq 0 ]]; then
 fi
 [[ ! -e "$INTERRUPT_TARGET" ]]
 
-echo "All rootfs cleanup tests passed."
+echo "Test 3/3: failed unmount retains the RootFS target and fails the build"
+cat > "$MOUNT_MOCK_BIN/mountpoint" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == "-q" ]] || exit 2
+path="${2:-}"
+for virtual_fs in dev proc sys run; do
+  [[ "$path" == "$MOCK_MOUNT_TARGET/$virtual_fs" ]] && exit 0
+done
+exit 1
+STUB
+cat > "$MOUNT_MOCK_BIN/mount" <<'STUB'
+#!/usr/bin/env bash
+exit 0
+STUB
+cat > "$MOUNT_MOCK_BIN/umount" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_UMOUNT_LOG"
+exit 32
+STUB
+cat > "$MOUNT_MOCK_BIN/chroot" <<'STUB'
+#!/usr/bin/env bash
+exit 42
+STUB
+chmod 0755 "$MOUNT_MOCK_BIN/"*
+
+if env MOCK_DEBOOTSTRAP_MODE=mount-cleanup \
+  MOCK_MOUNT_TARGET="$UNMOUNT_TARGET" MOCK_UMOUNT_LOG="$UNMOUNT_LOG" \
+  PERCENT_ROOTFS_TARGET="$UNMOUNT_TARGET" \
+  PATH="$MOUNT_MOCK_BIN:$MOCK_BIN:$PATH" \
+  bash "$BUILDER" > "$TMP_DIR/umount-failure.log" 2>&1; then
+  echo "Builder unexpectedly succeeded after unmount failures." >&2
+  exit 1
+fi
+[[ -d "$UNMOUNT_TARGET" ]]
+[[ -s "$UNMOUNT_TARGET/partial-state" ]]
+grep -q 'could not recursively unmount' "$TMP_DIR/umount-failure.log"
+grep -q 'Retaining the RootFS target' "$TMP_DIR/umount-failure.log"
+grep -q -- '-R ' "$UNMOUNT_LOG"
+
+echo "All RootFS cleanup tests passed."

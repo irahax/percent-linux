@@ -1,7 +1,7 @@
 .PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator
 
 rootfs:
-	sudo bash scripts/build-rootfs.sh
+	sudo env PERCENT_ROOTFS_TARGET="$(PERCENT_ROOTFS_TARGET)" bash scripts/build-rootfs.sh
 
 validate:
 	bash scripts/validate-rootfs.sh

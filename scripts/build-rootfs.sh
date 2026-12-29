@@ -112,6 +112,13 @@ install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/percent-firstboot.servic
 install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
   "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
+# Ship the Percent Starship preset and Fish initializer system-wide. Fish users
+# inherit the same Pill prompt without replacing their personal Fish config.
+install -D -m 0644 "$ROOT_DIR/system/etc/percent/starship.toml" \
+  "$TARGET/etc/percent/starship.toml"
+install -D -m 0644 "$ROOT_DIR/system/etc/fish/conf.d/percent-starship.fish" \
+  "$TARGET/etc/fish/conf.d/percent-starship.fish"
+
 # Replace bootstrap sources with the immutable build-only snapshot source.
 mkdir -p "$TARGET/etc/apt/sources.list.d"
 rm -f "$TARGET/etc/apt/sources.list"

@@ -1,4 +1,4 @@
-.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator test-firstboot test-kernel-config test-kernel-packages test-kernel-boot
+.PHONY: rootfs validate kernel check check-base-manifests check-release-metadata test-rootfs-validator test-firstboot test-kernel-config test-kernel-packages test-kernel-boot test-generations
 
 rootfs:
 	sudo env PERCENT_ROOTFS_TARGET="$(PERCENT_ROOTFS_TARGET)" bash scripts/build-rootfs.sh
@@ -21,6 +21,9 @@ test-rootfs-validator:
 test-firstboot:
 	sudo bash scripts/test-firstboot.sh
 
+test-generations:
+	sudo bash scripts/test-generations.sh
+
 test-kernel-config:
 	bash scripts/test-kernel-config.sh
 
@@ -32,6 +35,8 @@ test-kernel-boot:
 
 check: check-base-manifests check-release-metadata test-rootfs-validator test-kernel-config
 	bash -n scripts/build-rootfs.sh
+	bash -n system/usr/sbin/percent-generation
+	bash -n scripts/test-generations.sh
 	bash -n scripts/validate-rootfs.sh
 	bash -n scripts/build-kernel-deb.sh
 	bash -n scripts/validate-kernel-config.sh

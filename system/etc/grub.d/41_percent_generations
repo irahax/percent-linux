@@ -1,0 +1,4 @@
+#!/bin/sh
+# Add recovery entries for Percent system generations.
+[ -x /usr/sbin/percent-generation ] || exit 0
+/usr/sbin/percent-generation grub-entries || echo "percent: could not list generations" >&2

@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# Percent system generations on Btrfs.
+#   @                          active system root
+#   @home                      user data, never touched here
+#   @generations/<id>/root     snapshot of a system root
+#   @generations/<id>/meta     metadata, outside the rolled-back tree
+set -Eeuo pipefail
+
+KEEP="${PERCENT_GENERATION_KEEP:-5}"
+TOP="${PERCENT_BTRFS_TOP:-}"   # mounted top-level subvolume (tests set this)
+MOUNTED=""
+
+die() { echo "percent-generation: $*" >&2; exit 1; }
+usage() {
+  cat >&2 <<'USAGE'
+Usage: percent-generation <command>
+  create [--reason TEXT] [--if-supported]
+  list
+  pin ID | unpin ID | mark-good ID
+  rollback ID
+  prune [--apply]          dry run unless --apply is given
+  grub-entries
+USAGE
+  exit 2
+}
+
+cleanup() { if [[ -n "$MOUNTED" ]]; then umount "$MOUNTED" && rmdir "$MOUNTED"; fi; }
+trap cleanup EXIT
+
+supported() {
+  [[ -n "$TOP" ]] && return 0
+  [[ "$(findmnt -no FSTYPE / 2>/dev/null)" == btrfs ]] || return 1
+  local subvol
+  subvol="$(findmnt -no FSROOT /)"
+  [[ "$subvol" == /@ || "$subvol" == /@generations/*/root ]]
+}
+
+open_top() {
+  supported || die "this system does not use the Percent Btrfs layout; rollback is unavailable"
+  if [[ -z "$TOP" ]]; then
+    local device
+    device="$(findmnt -no SOURCE /)"
+    MOUNTED="$(mktemp -d /run/percent-generation.XXXXXX)"
+    mount -o subvolid=5 "${device%%\[*}" "$MOUNTED"
+    TOP="$MOUNTED"
+  fi
+  mkdir -p "$TOP/@generations"
+  exec 9>"$TOP/@generations/.lock"
+  flock -w 60 9 || die "another generation operation is running"
+}
+
+# Path of the running system root, relative to the top level.
+running_root() {
+  if [[ -n "${PERCENT_RUNNING_ROOT:-}" ]]; then echo "$PERCENT_RUNNING_ROOT"
+  elif [[ -n "$MOUNTED" ]]; then findmnt -no FSROOT / | sed 's|^/||'
+  else echo "@"; fi
+}
+
+meta_get() { sed -n "s/^$2=//p" "$TOP/@generations/$1/meta" 2>/dev/null | head -n1; }
+meta_set() {
+  local file="$TOP/@generations/$1/meta"
+  { grep -v "^$2=" "$file" || true; printf '%s=%s\n' "$2" "$3"; } > "$file.tmp"
+  mv "$file.tmp" "$file"
+}
+require_id() {
+  [[ "$1" =~ ^[0-9]{8}-[0-9]{6}-[0-9]{2}$ && -d "$TOP/@generations/$1/root" ]] || die "unknown generation: $1"
+}
+ids() {  # newest first
+  local d
+  for d in "$TOP"/@generations/*/root; do
+    [[ -d "$d" ]] && basename "$(dirname "$d")"
+  done | sort -r
+}
+
+refresh_grub() {
+  [[ -z "${PERCENT_BTRFS_TOP:-}" ]] || return 0
+  command -v update-grub >/dev/null || return 0
+  update-grub >/dev/null 2>&1 || echo "percent-generation: warning: update-grub failed" >&2
+}
+
+# Reserve an empty generation directory and print its id.
+new_generation() {
+  local stamp id n=0
+  stamp="$(date -u +%Y%m%d-%H%M%S)"
+  while :; do
+    printf -v id '%s-%02d' "$stamp" "$n"
+    mkdir "$TOP/@generations/$id" 2>/dev/null && break
+    n=$((n + 1))
+    ((n < 100)) || die "cannot allocate a generation id"
+  done
+  echo "$id"
+}
+
+write_meta() {
+  printf 'created=%s\nreason=%s\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" \
+    "$(printf '%s' "$2" | tr -cd 'A-Za-z0-9 ._:+-' | cut -c1-60)" > "$TOP/@generations/$1/meta"
+}
+
+cmd_create() {
+  local reason="manual" optional=0
+  while (($#)); do
+    case "$1" in
+      --reason) [[ $# -ge 2 ]] || usage; reason="$2"; shift 2 ;;
+      --if-supported) optional=1; shift ;;
+      *) usage ;;
+    esac
+  done
+  if ((optional)) && ! supported; then exit 0; fi
+  open_top
+  local id
+  id="$(new_generation)"
+  # Writable, so that it can be booted directly from GRUB.
+  if ! btrfs subvolume snapshot "$TOP/$(running_root)" "$TOP/@generations/$id/root" >/dev/null; then
+    rmdir "$TOP/@generations/$id"
+    die "snapshot failed"
+  fi
+  write_meta "$id" "$reason"
+  refresh_grub
+  echo "$id"
+}
+
+cmd_list() {
+  open_top
+  local id flags
+  printf '%-20s %-21s %-10s %s\n' ID CREATED FLAGS REASON
+  for id in $(ids); do
+    flags=""
+    [[ "$(meta_get "$id" pinned)" == 1 ]] && flags+="pinned "
+    [[ "$(meta_get "$id" good)" == 1 ]] && flags+="good"
+    printf '%-20s %-21s %-10s %s\n' "$id" "$(meta_get "$id" created)" "${flags:--}" "$(meta_get "$id" reason)"
+  done
+}
+
+cmd_flag() {
+  open_top
+  require_id "$1"
+  meta_set "$1" "$2" "$3"
+  refresh_grub
+}
+
+cmd_rollback() {
+  open_top
+  require_id "$1"
+  [[ -d "$TOP/@" ]] || die "active root subvolume @ is missing"
+  local next="$TOP/@.rollback" saved
+  [[ ! -e "$next" ]] || die "$next exists from an interrupted rollback; inspect and remove it first"
+  btrfs subvolume snapshot "$TOP/@generations/$1/root" "$next" >/dev/null
+  # The replaced root may be the running system, so it is moved, never deleted.
+  saved="$(new_generation)"
+  write_meta "$saved" "before rollback to $1"
+  if mv --exchange -T "$next" "$TOP/@" 2>/dev/null; then
+    mv -T "$next" "$TOP/@generations/$saved/root"
+  else
+    mv -T "$TOP/@" "$TOP/@generations/$saved/root"
+    mv -T "$next" "$TOP/@" || {
+      mv -T "$TOP/@generations/$saved/root" "$TOP/@"
+      die "rollback failed; @ was restored"
+    }
+  fi
+  refresh_grub
+  echo "Rolled back to $1. The previous system was saved as $saved. Reboot now."
+}
+
+cmd_prune() {
+  local apply=0
+  if [[ "${1:-}" == --apply ]]; then apply=1; elif [[ $# -gt 0 ]]; then usage; fi
+  [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || die "PERCENT_GENERATION_KEEP must be a positive integer"
+  open_top
+  local id count=0 good_kept=0 booted removed=0
+  booted="$(running_root)"
+  for id in $(ids); do
+    count=$((count + 1))
+    if [[ "$(meta_get "$id" good)" == 1 ]] && ((good_kept == 0)); then good_kept=1; continue; fi
+    [[ "$(meta_get "$id" pinned)" == 1 ]] && continue
+    [[ "$booted" == "@generations/$id/root" ]] && continue
+    ((count <= KEEP)) && continue
+    removed=$((removed + 1))
+    if ((apply)); then
+      btrfs subvolume delete "$TOP/@generations/$id/root" >/dev/null
+      rm -rf "${TOP:?}/@generations/$id"
+      echo "removed $id"
+    else
+      echo "would remove $id"
+    fi
+  done
+  if ((removed == 0)); then echo "Nothing to remove."; elif ((apply)); then refresh_grub; fi
+}
+
+cmd_grub_entries() {
+  supported || return 0
+  local uuid="${PERCENT_ROOT_UUID:-}"
+  [[ -n "$uuid" ]] || uuid="$(findmnt -no UUID /)"
+  [[ -n "$uuid" ]] || return 0
+  # Read-only use: no lock, because update-grub runs while the lock is held.
+  if [[ -z "$TOP" ]]; then
+    local device
+    device="$(findmnt -no SOURCE /)"
+    MOUNTED="$(mktemp -d /run/percent-generation.XXXXXX)"
+    mount -o subvolid=5 "${device%%\[*}" "$MOUNTED"
+    TOP="$MOUNTED"
+  fi
+  local id kernel version base opened=0
+  for id in $(ids); do
+    kernel="$(for k in "$TOP/@generations/$id/root/boot"/vmlinuz-*; do [[ -f "$k" ]] && echo "$k"; done | sort -V | tail -n1)"
+    [[ -n "$kernel" ]] || continue
+    version="${kernel##*/vmlinuz-}"
+    [[ -f "$TOP/@generations/$id/root/boot/initrd.img-$version" ]] || continue
+    if ((opened == 0)); then echo "submenu 'Percent recovery generations' {"; opened=1; fi
+    base="/@generations/$id/root/boot"
+    cat <<ENTRY
+  menuentry '$(meta_get "$id" created) - $(meta_get "$id" reason)' {
+    insmod btrfs
+    search --no-floppy --fs-uuid --set=root $uuid
+    linux $base/vmlinuz-$version root=UUID=$uuid rootflags=subvol=@generations/$id/root rw
+    initrd $base/initrd.img-$version
+  }
+ENTRY
+  done
+  if ((opened)); then echo "}"; fi
+}
+
+command="${1:-}"
+[[ $# -gt 0 ]] && shift
+case "$command" in
+  create) cmd_create "$@" ;;
+  list) cmd_list ;;
+  pin) [[ $# == 1 ]] || usage; cmd_flag "$1" pinned 1 ;;
+  unpin) [[ $# == 1 ]] || usage; cmd_flag "$1" pinned 0 ;;
+  mark-good) [[ $# == 1 ]] || usage; cmd_flag "$1" good 1 ;;
+  rollback) [[ $# == 1 ]] || usage; cmd_rollback "$1" ;;
+  prune) cmd_prune "$@" ;;
+  grub-entries) cmd_grub_entries ;;
+  *) usage ;;
+esac

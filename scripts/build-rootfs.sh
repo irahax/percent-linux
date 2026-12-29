@@ -134,6 +134,9 @@ install -D -m 0755 "$ROOT_DIR/system/usr/lib/percent/firstboot-setup" "$TARGET/u
 install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/percent-firstboot.service" "$TARGET/etc/systemd/system/percent-firstboot.service"
 install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" \
   "$TARGET/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
+install -D -m 0755 "$ROOT_DIR/system/usr/sbin/percent-generation" "$TARGET/usr/sbin/percent-generation"
+install -D -m 0755 "$ROOT_DIR/system/etc/grub.d/41_percent_generations" "$TARGET/etc/grub.d/41_percent_generations"
+install -D -m 0644 "$ROOT_DIR/system/etc/apt/apt.conf.d/80-percent-generation" "$TARGET/etc/apt/apt.conf.d/80-percent-generation"
 install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
   "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
 

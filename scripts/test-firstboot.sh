@@ -108,7 +108,7 @@ STUB
 chmod 0755 "$MOCK_BIN/"*
 export PATH="$MOCK_BIN:$PATH"
 
-echo "Test 1/4: create a non-root administrator and machine identity"
+echo "Test 1/5: create a non-root administrator and machine identity"
 input=$'root\nbad/name\npercenttest\nTest Person\nabcdefghijkl\nabcdefghijkl\n'
 printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" TEST_LOG="$LOG" \
   bash "$SETUP_SCRIPT" > "$TMP_DIR/success.log" 2>&1
@@ -117,17 +117,17 @@ printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" 
 [[ -s "$ROOTFS/var/lib/percent/firstboot-complete" ]]
 [[ ! -e "$ROOTFS/var/lib/percent/firstboot-pending" ]]
 [[ -e "$ROOTFS/user-percenttest" ]]
-grep -q '^adduser:--disabled-password --gecos Test Person --shell /bin/bash percenttest$' "$LOG"
+grep -q '^adduser:--disabled-password --comment Test Person --shell /bin/bash percenttest
 grep -q '^usermod:--append --groups sudo percenttest$' "$LOG"
 grep -q '^chpasswd:percenttest:abcdefghijkl$' "$LOG"
 grep -q '^passwd:--lock root$' "$LOG"
 
-echo "Test 2/4: completed setup is idempotent"
+echo "Test 2/5: completed setup is idempotent"
 env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" TEST_LOG="$LOG" \
   bash "$SETUP_SCRIPT" </dev/null > "$TMP_DIR/idempotent.log" 2>&1
 grep -q 'already been completed' "$TMP_DIR/idempotent.log"
 
-echo "Test 3/4: failed account configuration rolls back the partial account"
+echo "Test 3/5: failed account configuration rolls back the partial account"
 input=$'percentfail\nFailure Test\nabcdefghijkl\nabcdefghijkl\n'
 if printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$FAIL_ROOTFS" \
   TEST_ROOT="$FAIL_ROOTFS" FAIL_USERMOD=1 TEST_LOG="$TMP_DIR/failure.log" \
@@ -162,18 +162,155 @@ printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$INTERRUPTED_ROOTFS" \
 grep -q '^deluser:--remove-home percentinterrupted$' "$TMP_DIR/recovery.log"
 grep -q '^delgroup:percentinterrupted$' "$TMP_DIR/recovery.log"
 
-echo "Test 5/5: an existing system group is never removed during username validation"
-input=
-sudo\npercentcollision\nCollision Test\nabcdefghijkl\nabcdefghijkl\n'
-printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$COLLISION_ROOTFS" \
-  TEST_ROOT="$COLLISION_ROOTFS" TEST_LOG="$LOG" \
+echo "Test 5/5: never remove a pre-existing system group"
+collision_log="$TMP_DIR/collision.log"
+printf '%s\n' 'sudo' 'percentcollision' 'Collision Test' 'abcdefghijkl' 'abcdefghijkl' |
+  env PERCENT_FIRSTBOOT_ROOT="$COLLISION_ROOTFS" TEST_ROOT="$COLLISION_ROOTFS" TEST_LOG="$collision_log" \
   bash "$SETUP_SCRIPT" > "$TMP_DIR/collision-output.log" 2>&1
 [[ -e "$COLLISION_ROOTFS/group-sudo" ]]
 [[ -e "$COLLISION_ROOTFS/group-percentcollision" ]]
 [[ -e "$COLLISION_ROOTFS/user-percentcollision" ]]
 ! grep -q '^delgroup:sudo
  "$LOG"
+grep -q '^usermod:--append --groups sudo percenttest$' "$LOG"
+grep -q '^chpasswd:percenttest:abcdefghijkl$' "$LOG"
+grep -q '^passwd:--lock root$' "$LOG"
+
+echo "Test 2/5: completed setup is idempotent"
+env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" TEST_LOG="$LOG" \
+  bash "$SETUP_SCRIPT" </dev/null > "$TMP_DIR/idempotent.log" 2>&1
+grep -q 'already been completed' "$TMP_DIR/idempotent.log"
+
+echo "Test 3/5: failed account configuration rolls back the partial account"
+input=$'percentfail\nFailure Test\nabcdefghijkl\nabcdefghijkl\n'
+if printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$FAIL_ROOTFS" \
+  TEST_ROOT="$FAIL_ROOTFS" FAIL_USERMOD=1 TEST_LOG="$TMP_DIR/failure.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/failure-output.log" 2>&1; then
+  echo "First-boot setup unexpectedly accepted a failed sudo-group assignment." >&2
+  exit 1
+fi
+[[ ! -e "$FAIL_ROOTFS/user-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/group-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/home/percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentfail$' "$TMP_DIR/failure.log"
+grep -q '^delgroup:percentfail$' "$TMP_DIR/failure.log"
+
+echo "Test 4/5: a pending journal recovers a power-interrupted account"
+mkdir -p "$INTERRUPTED_ROOTFS/var/lib/percent" "$INTERRUPTED_ROOTFS/home"
+printf '%s\n' 'percentinterrupted' > "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending"
+: > "$INTERRUPTED_ROOTFS/user-percentinterrupted"
+: > "$INTERRUPTED_ROOTFS/group-percentinterrupted"
+mkdir -p "$INTERRUPTED_ROOTFS/home/percentinterrupted"
+input=$'percentrecovered\nRecovered Test\nabcdefghijkl\nabcdefghijkl\n'
+printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$INTERRUPTED_ROOTFS" \
+  TEST_ROOT="$INTERRUPTED_ROOTFS" TEST_LOG="$TMP_DIR/recovery.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/recovery-output.log" 2>&1
+[[ ! -e "$INTERRUPTED_ROOTFS/user-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/group-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/home/percentinterrupted" ]]
+[[ -e "$INTERRUPTED_ROOTFS/user-percentrecovered" ]]
+[[ -s "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentinterrupted$' "$TMP_DIR/recovery.log"
+grep -q '^delgroup:percentinterrupted$' "$TMP_DIR/recovery.log"
+
+echo "All first-boot setup and crash-recovery tests passed."
+ "$collision_log"
 grep -q '^adduser:--disabled-password --comment Collision Test --shell /bin/bash percentcollision
  "$LOG"
+grep -q '^usermod:--append --groups sudo percenttest$' "$LOG"
+grep -q '^chpasswd:percenttest:abcdefghijkl$' "$LOG"
+grep -q '^passwd:--lock root$' "$LOG"
+
+echo "Test 2/5: completed setup is idempotent"
+env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" TEST_LOG="$LOG" \
+  bash "$SETUP_SCRIPT" </dev/null > "$TMP_DIR/idempotent.log" 2>&1
+grep -q 'already been completed' "$TMP_DIR/idempotent.log"
+
+echo "Test 3/5: failed account configuration rolls back the partial account"
+input=$'percentfail\nFailure Test\nabcdefghijkl\nabcdefghijkl\n'
+if printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$FAIL_ROOTFS" \
+  TEST_ROOT="$FAIL_ROOTFS" FAIL_USERMOD=1 TEST_LOG="$TMP_DIR/failure.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/failure-output.log" 2>&1; then
+  echo "First-boot setup unexpectedly accepted a failed sudo-group assignment." >&2
+  exit 1
+fi
+[[ ! -e "$FAIL_ROOTFS/user-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/group-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/home/percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentfail$' "$TMP_DIR/failure.log"
+grep -q '^delgroup:percentfail$' "$TMP_DIR/failure.log"
+
+echo "Test 4/5: a pending journal recovers a power-interrupted account"
+mkdir -p "$INTERRUPTED_ROOTFS/var/lib/percent" "$INTERRUPTED_ROOTFS/home"
+printf '%s\n' 'percentinterrupted' > "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending"
+: > "$INTERRUPTED_ROOTFS/user-percentinterrupted"
+: > "$INTERRUPTED_ROOTFS/group-percentinterrupted"
+mkdir -p "$INTERRUPTED_ROOTFS/home/percentinterrupted"
+input=$'percentrecovered\nRecovered Test\nabcdefghijkl\nabcdefghijkl\n'
+printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$INTERRUPTED_ROOTFS" \
+  TEST_ROOT="$INTERRUPTED_ROOTFS" TEST_LOG="$TMP_DIR/recovery.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/recovery-output.log" 2>&1
+[[ ! -e "$INTERRUPTED_ROOTFS/user-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/group-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/home/percentinterrupted" ]]
+[[ -e "$INTERRUPTED_ROOTFS/user-percentrecovered" ]]
+[[ -s "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentinterrupted$' "$TMP_DIR/recovery.log"
+grep -q '^delgroup:percentinterrupted$' "$TMP_DIR/recovery.log"
+
+echo "All first-boot setup and crash-recovery tests passed."
+ "$collision_log"
+
+echo "All first-boot setup and crash-recovery tests passed."
+ "$LOG"
+grep -q '^usermod:--append --groups sudo percenttest$' "$LOG"
+grep -q '^chpasswd:percenttest:abcdefghijkl$' "$LOG"
+grep -q '^passwd:--lock root$' "$LOG"
+
+echo "Test 2/5: completed setup is idempotent"
+env PERCENT_FIRSTBOOT_ROOT="$ROOTFS" TEST_ROOT="$ROOTFS" TEST_LOG="$LOG" \
+  bash "$SETUP_SCRIPT" </dev/null > "$TMP_DIR/idempotent.log" 2>&1
+grep -q 'already been completed' "$TMP_DIR/idempotent.log"
+
+echo "Test 3/5: failed account configuration rolls back the partial account"
+input=$'percentfail\nFailure Test\nabcdefghijkl\nabcdefghijkl\n'
+if printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$FAIL_ROOTFS" \
+  TEST_ROOT="$FAIL_ROOTFS" FAIL_USERMOD=1 TEST_LOG="$TMP_DIR/failure.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/failure-output.log" 2>&1; then
+  echo "First-boot setup unexpectedly accepted a failed sudo-group assignment." >&2
+  exit 1
+fi
+[[ ! -e "$FAIL_ROOTFS/user-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/group-percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/home/percentfail" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$FAIL_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentfail$' "$TMP_DIR/failure.log"
+grep -q '^delgroup:percentfail$' "$TMP_DIR/failure.log"
+
+echo "Test 4/5: a pending journal recovers a power-interrupted account"
+mkdir -p "$INTERRUPTED_ROOTFS/var/lib/percent" "$INTERRUPTED_ROOTFS/home"
+printf '%s\n' 'percentinterrupted' > "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending"
+: > "$INTERRUPTED_ROOTFS/user-percentinterrupted"
+: > "$INTERRUPTED_ROOTFS/group-percentinterrupted"
+mkdir -p "$INTERRUPTED_ROOTFS/home/percentinterrupted"
+input=$'percentrecovered\nRecovered Test\nabcdefghijkl\nabcdefghijkl\n'
+printf '%s' "$input" | env PERCENT_FIRSTBOOT_ROOT="$INTERRUPTED_ROOTFS" \
+  TEST_ROOT="$INTERRUPTED_ROOTFS" TEST_LOG="$TMP_DIR/recovery.log" \
+  bash "$SETUP_SCRIPT" > "$TMP_DIR/recovery-output.log" 2>&1
+[[ ! -e "$INTERRUPTED_ROOTFS/user-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/group-percentinterrupted" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/home/percentinterrupted" ]]
+[[ -e "$INTERRUPTED_ROOTFS/user-percentrecovered" ]]
+[[ -s "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-complete" ]]
+[[ ! -e "$INTERRUPTED_ROOTFS/var/lib/percent/firstboot-pending" ]]
+grep -q '^deluser:--remove-home percentinterrupted$' "$TMP_DIR/recovery.log"
+grep -q '^delgroup:percentinterrupted$' "$TMP_DIR/recovery.log"
 
 echo "All first-boot setup and crash-recovery tests passed."

@@ -98,8 +98,7 @@ cat > "$MOUNT_MOCK_BIN/mountpoint" <<'STUB'
 set -Eeuo pipefail
 [[ "${1:-}" == "-q" ]] || exit 2
 path="${2:-}"
-# The builder may canonicalize its target path; the test only needs to
-# distinguish the four mocked bind mounts from the unmounted target root.
+printf 'mountpoint: %s\n' "$path" >&2
 case "$path" in
   */dev|*/proc|*/sys|*/run) exit 0 ;;
 esac
@@ -128,7 +127,11 @@ if env MOCK_DEBOOTSTRAP_MODE=mount-cleanup \
   echo "Builder unexpectedly succeeded after unmount failures." >&2
   exit 1
 fi
-[[ -d "$UNMOUNT_TARGET" ]]
+echo "--- unmount failure builder log ---"
+cat "$TMP_DIR/umount-failure.log"
+echo "--- mocked umount calls ---"
+cat "$UNMOUNT_LOG" 2>/dev/null || true
+[[ -d "$UNMOUNT_TARGET" ]] || { echo "RootFS target was removed unexpectedly." >&2; exit 1; }
 [[ -s "$UNMOUNT_TARGET/partial-state" ]]
 grep -q 'could not recursively unmount' "$TMP_DIR/umount-failure.log"
 grep -q 'Retaining the RootFS target' "$TMP_DIR/umount-failure.log"

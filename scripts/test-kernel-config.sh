@@ -34,6 +34,14 @@ CONFIG_SERIAL_8250=y
 CONFIG_SERIAL_8250_CONSOLE=y
 CONFIG_ZRAM=m
 CONFIG_ZSMALLOC=m
+CONFIG_LOCALVERSION="-percent"
+# CONFIG_LOCALVERSION_AUTO is not set
+CONFIG_RFKILL=y
+CONFIG_WLAN=y
+CONFIG_CFG80211=m
+CONFIG_MAC80211=m
+CONFIG_BLK_DEV_DM=m
+CONFIG_DM_CRYPT=m
 CONFIG_SATA_AHCI=m
 CONFIG_BLK_DEV_SD=m
 CONFIG_NVME_CORE=m
@@ -43,13 +51,39 @@ CONFIG_USB_STORAGE=m
 CONFIG_DRM=m
 CONFIG_DRM_I915=m
 CONFIG_DRM_RADEON=m
+CONFIG_DRM_AMDGPU=m
+CONFIG_DRM_NOUVEAU=m
+CONFIG_IWLWIFI=m
+CONFIG_IWLMVM=m
+CONFIG_ATH9K=m
+CONFIG_ATH9K_PCI=m
+CONFIG_ATH9K_HTC=m
+CONFIG_ATH10K=m
+CONFIG_ATH10K_PCI=m
+CONFIG_ATH10K_USB=m
+CONFIG_ATH11K=m
+CONFIG_ATH11K_PCI=m
+CONFIG_RTW88_8822BE=m
+CONFIG_RTW88_8822CE=m
+CONFIG_RTW88_8821CE=m
+CONFIG_RTW88_8822BU=m
+CONFIG_RTW89_8851BE=m
+CONFIG_RTW89_8852BE=m
+CONFIG_RTW89_8852CE=m
+CONFIG_MT7921E=m
+CONFIG_MT7921U=m
+CONFIG_MT7925E=m
+CONFIG_MT7925U=m
+CONFIG_E1000E=m
+CONFIG_IGC=m
+CONFIG_R8169=m
 EOF
 
-echo "Test 1/5: accept a complete generic x86-64 profile"
+echo "Test 1/8: accept a complete generic amd64 profile"
 cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
 
-echo "Test 2/5: reject a missing boot-critical filesystem"
+echo "Test 2/8: reject a missing boot-critical filesystem"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_BTRFS_FS=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -57,7 +91,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 3/5: reject a missing Btrfs page-size guard"
+echo "Test 3/8: reject a missing Btrfs page-size guard"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_PAGE_SIZE_LESS_THAN_256KB=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -65,7 +99,31 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 4/5: reject a missing storage-controller module"
+echo "Test 4/8: reject missing Wi-Fi stack support"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_CFG80211=m/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing cfg80211 was accepted." >&2
+  exit 1
+fi
+
+echo "Test 5/8: reject missing AMD GPU support"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_DRM_AMDGPU=m/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing AMDGPU was accepted." >&2
+  exit 1
+fi
+
+echo "Test 6/8: reject missing dm-crypt support"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_DM_CRYPT=m/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing dm-crypt was accepted." >&2
+  exit 1
+fi
+
+echo "Test 7/8: reject a missing storage-controller module"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SATA_AHCI=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -73,7 +131,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 5/5: reject unexpected built-in ZRAM"
+echo "Test 8/8: reject unexpected built-in ZRAM"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/CONFIG_ZRAM=m/CONFIG_ZRAM=y/' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then

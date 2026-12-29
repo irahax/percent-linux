@@ -38,6 +38,7 @@ required_paths=(
   etc/apt/sources.list.d/percent.sources etc/hostname etc/hosts
   etc/machine-id etc/locale.gen etc/default/locale etc/timezone
   etc/localtime etc/resolv.conf etc/systemd/system/default.target
+  etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf
   bin/bash sbin/init usr/sbin/NetworkManager usr/bin/apt-get
   usr/sbin/update-initramfs usr/local/bin/bat usr/local/bin/fd usr/lib/percent/firstboot-setup etc/systemd/system/percent-firstboot.service var/lib/dpkg/status
 )
@@ -87,8 +88,10 @@ require_link etc/resolv.conf /run/systemd/resolve/stub-resolv.conf
 require_link etc/systemd/system/default.target /lib/systemd/system/multi-user.target
 require_link etc/systemd/system/multi-user.target.wants/percent-firstboot.service /etc/systemd/system/percent-firstboot.service
 [[ -x "$ROOTFS/usr/lib/percent/firstboot-setup" ]] && pass "executable first-boot setup program" || fail "first-boot setup program is not executable"
-grep -qx 'Before=getty.target' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot runs before login prompts" || fail "first-boot ordering"
+grep -qx 'Before=getty.target getty@tty1.service' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot is ordered before tty1 getty" || fail "first-boot ordering"
 grep -qx 'TTYPath=/dev/console' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot uses system console" || fail "first-boot console"
+grep -qx 'After=percent-firstboot.service' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 getty waits for first-boot" || fail "tty1 getty ordering"
+grep -qx 'ConditionPathExists=/var/lib/percent/firstboot-complete' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 login is gated on first-boot completion" || fail "tty1 first-boot completion gate"
 require_link usr/local/bin/bat /usr/bin/batcat
 require_link usr/local/bin/fd /usr/bin/fdfind
 

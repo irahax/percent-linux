@@ -24,9 +24,9 @@ The rootfs builder installs the Debian foundation first, then installs Percent-o
 - System updates: intended to be explicit, reviewable transactions that do not require reinstalling the OS.
 - Recovery: native system generations and rollback are architectural goals; Btrfs is the preferred initial snapshot backend, with storage-aware retention and garbage collection required.
 - Package ecosystem: Debian packages, Aqua, and PUR recipes (separate repository).
-- Desktop: %Shell, a heavily customized Impasto fork, with compositor-specific adapters.
+- Desktop: %Shell, a Percent-owned shell being designed and implemented from scratch, with compositor-specific adapters.
 
-Percent is not classified as a rolling-release, stable-release, or hybrid-release distribution. Release labels describe Percent releases; Aqua independently controls application version policies.
+Percent follows a hybrid release model: the platform is delivered through named Percent releases on a curated Debian foundation, while application versions and update policies remain independently selectable through Aqua. A Percent release does not force every application onto the same upstream version or update cadence.
 
 ## Documentation
 
@@ -44,7 +44,7 @@ Percent is not classified as a rolling-release, stable-release, or hybrid-releas
 On a Debian 13 or compatible Linux build host:
 
 ```sh
-sudo apt install debootstrap make
+sudo apt install debootstrap debian-archive-keyring gpgv wget python3 make
 make check
 make rootfs
 make validate
@@ -55,7 +55,7 @@ The root filesystem is created at `build/rootfs`. The builder writes only inside
 ## Repository layout
 
 - `config/`: release identity, kernel policy, and separate Debian/Percent package manifests.
-- `scripts/`: rootfs build and validation.
+- `scripts/`: rootfs build, first-boot, kernel build, and validation.
 - `docs/`: build, release, application, desktop, and architecture notes.
 - `system/`: files installed into the target root filesystem.
 

@@ -1,0 +1,44 @@
+# Percent Linux — Starship Pill prompt.
+# Layout and prompt behavior follow Ryoku's Starship implementation;
+# Percent supplies its own palette and prompt character.
+
+add_newline = false
+palette = "percent"
+
+format = """
+$directory$git_branch$cmd_duration
+$character"""
+
+[palettes.percent]
+dir_bg = "#30271E"
+git_bg = "#1A160F"
+time_bg = "#4C4136"
+dir_fg = "#E8DCC8"
+git_fg = "#A47B54"
+time_fg = "#9B9387"
+crimson = "#A51D32"
+
+[directory]
+style = "fg:dir_fg bg:dir_bg bold"
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " 󰌾"
+read_only_style = "fg:crimson bg:dir_bg bold"
+format = "[](fg:dir_bg)[󰉋 $path ]($style)[$read_only]($read_only_style)[](fg:dir_bg) "
+
+[git_branch]
+symbol = "󰊢 "
+style = "fg:git_fg bg:git_bg bold"
+format = "[](fg:git_bg)[$symbol$branch ]($style)[](fg:git_bg) "
+
+[cmd_duration]
+min_time = 500
+style = "fg:time_fg bg:time_bg bold"
+format = "[](fg:time_bg)[󰔚 $duration ]($style)[](fg:time_bg) "
+
+[character]
+success_symbol = "[Ꙥ ](bold fg:dir_fg)"
+error_symbol = "[Ꙥ ](bold fg:crimson)"
+
+[package]
+disabled = true

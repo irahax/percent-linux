@@ -14,11 +14,6 @@ CONFIG_FRAGMENT="${ROOT_DIR}/config/kernel-percent.config"
 EXPECTED_VERSION="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent1"
 EXPECTED_KERNEL_RELEASE="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent"
 
-[[ -n "${PERCENT_KERNEL_BASE_CONFIG_URL:-}" && -n "${PERCENT_KERNEL_BASE_CONFIG_SHA256:-}" ]] || {
-  echo "Debian generic amd64 base-config package is not pinned in config/kernel.conf." >&2
-  exit 2
-}
-
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "PERCENT_KERNEL_JOBS must be a positive integer." >&2; exit 2; }
 HOST_ARCH="$(dpkg --print-architecture)"
 [[ "$HOST_ARCH" == "amd64" ]] || { echo "Percent kernel builds currently require an amd64 build host (found: $HOST_ARCH)." >&2; exit 1; }

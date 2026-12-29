@@ -142,7 +142,7 @@ echo "Test 1/16: accept a complete generic amd64 profile"
 cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
 
-echo "Test 2/15: reject missing Btrfs filesystem support"
+echo "Test 2/17: reject missing Btrfs filesystem support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/^CONFIG_BTRFS_FS=/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -150,7 +150,15 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 3/15: reject a missing Btrfs page-size guard"
+echo "Test 3/17: reject Btrfs as a module instead of built-in"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i 's/^CONFIG_BTRFS_FS=y$/CONFIG_BTRFS_FS=m/' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Btrfs as a module was accepted for a root filesystem." >&2
+  exit 1
+fi
+
+echo "Test 4/17: reject a missing Btrfs page-size guard"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_PAGE_SIZE_LESS_THAN_256KB=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -158,7 +166,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 4/15: reject missing Wi-Fi stack support"
+echo "Test 5/17: reject missing Wi-Fi stack support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_CFG80211=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -166,7 +174,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 5/15: reject missing AMD GPU support"
+echo "Test 6/17: reject missing AMD GPU support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_DRM_AMDGPU=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -174,7 +182,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 6/15: reject missing dm-crypt support"
+echo "Test 7/17: reject missing dm-crypt support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_DM_CRYPT=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -182,7 +190,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 7/15: reject a missing storage-controller module"
+echo "Test 8/17: reject a missing storage-controller module"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SATA_AHCI=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -190,7 +198,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 8/15: reject unexpected built-in ZRAM"
+echo "Test 9/17: reject unexpected built-in ZRAM"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/CONFIG_ZRAM=m/CONFIG_ZRAM=y/' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -198,7 +206,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 9/15: reject a kernel without AppArmor"
+echo "Test 10/17: reject a kernel without AppArmor"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SECURITY_APPARMOR=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -206,7 +214,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 10/15: reject a kernel without Bluetooth USB support"
+echo "Test 11/17: reject a kernel without Bluetooth USB support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_BT_HCIBTUSB=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -214,7 +222,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 11/15: reject a kernel without HDA audio support"
+echo "Test 12/17: reject a kernel without HDA audio support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SND_HDA_INTEL=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -222,7 +230,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 12/15: reject missing laptop HID multitouch support"
+echo "Test 13/17: reject missing laptop HID multitouch support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_HID_MULTITOUCH=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -230,7 +238,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 13/15: reject missing USB webcam support"
+echo "Test 14/17: reject missing USB webcam support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_USB_VIDEO_CLASS=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -238,7 +246,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 14/16: reject missing USB4 support"
+echo "Test 15/17: reject missing USB4 support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_USB4=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -246,7 +254,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 15/16: reject missing SD/MMC card-reader support"
+echo "Test 16/17: reject missing SD/MMC card-reader support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_MMC_SDHCI_PCI=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -254,7 +262,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 16/16: reject invalid tristate value for bool ATH9K_PCI"
+echo "Test 17/17: reject invalid tristate value for bool ATH9K_PCI"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/^CONFIG_ATH9K_PCI=y$/CONFIG_ATH9K_PCI=m/' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then

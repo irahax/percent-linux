@@ -10,7 +10,7 @@ The Base System is the smallest coherent operating-system foundation from which 
 
 `config/packages.debian-base` lists packages supplied by Debian Trixie. Alongside the package manager, GNU/Linux userspace, systemd, NetworkManager, firmware, kernel fallback and boot tools, it provides a broad set of general-purpose utilities:
 
-- Shell and terminal workflow: Bash completion, Fish, Zsh, tmux, fzf, Starship, eza, bat, fd, ripgrep, zoxide and Neovim.
+- Shell and terminal workflow: Bash completion, Fish, Zsh, tmux, fzf, Starship, eza, bat, fd, ripgrep, zoxide and Neovim. Fish receives the system-wide Percent Starship Pill preset; Bash remains the default login shell.
 - Everyday administration: Git, Lazygit, jq, rsync, file inspection, directory trees, archive tools and a terminal calculator.
 - Monitoring and diagnostics: btop, Fastfetch, ncdu, lsof, strace, lshw, dmidecode, lm-sensors, smartmontools and ACPI tools.
 - Network troubleshooting: DNS utilities, tracepath, traceroute, ethtool, iw and rfkill.
@@ -52,7 +52,7 @@ make rootfs
 make validate
 ```
 
-## First-boot and account policy
+## Fish and terminal prompt\n\nThe base image installs a system-wide Starship Pill preset at `/etc/percent/starship.toml` and a Fish initializer at `/etc/fish/conf.d/percent-starship.fish`. The prompt follows the Ryoku Pill layout and behavior, with Percent palette roles and the `Ꙥ` prompt character. It includes the directory, Git branch, command duration, and success/error character states. Fish initializes Starship only for interactive sessions; users can override `STARSHIP_CONFIG` in their own Fish configuration. This does not change the default login shell or replace user-owned Fish configuration.\n\n## First-boot and account policy
 
 The build image contains no shared/default human login account and does not embed a password. On first boot, `percent-firstboot.service` runs from the system console before normal login prompts. It asks for a new username, full name, and password, creates the user with a home directory, grants administrative access through the `sudo` group, locks direct root password login, and writes a completion marker only after the account setup succeeds. If setup fails after creating the account, the script removes the partial account so the next boot can retry. The machine ID is intentionally empty in the image; the first-boot setup creates a unique machine ID before completing account setup.
 

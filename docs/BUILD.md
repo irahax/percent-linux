@@ -5,7 +5,7 @@
 Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space.
 
 ```sh
-sudo apt install debootstrap debian-archive-keyring gpgv wget make
+sudo apt install debootstrap debian-archive-keyring gpgv wget python3 make
 make rootfs
 make validate
 make check
@@ -21,11 +21,11 @@ On a Debian/Ubuntu amd64 build host, install the kernel build dependencies:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y bc bison build-essential flex git libelf-dev libncurses-dev libssl-dev openssl pahole dwarves fakeroot rsync xz-utils zstd
+sudo apt-get install -y bc bison build-essential debhelper flex git libdw-dev libelf-dev libncurses-dev libssl-dev openssl pahole dwarves fakeroot rsync xz-utils zstd
 make kernel
 ```
 
-The build fetches the upstream stable tag, applies Percent's initial x86-64 configuration profile, and creates Debian kernel packages under `build/kernel-packages/`. GitHub Actions performs the same build through `.github/workflows/kernel.yml` and uploads the packages as an artifact.
+The build fetches the pinned upstream stable tag, applies Percent's generic amd64 hardware profile, and verifies that the kernel release is exactly `7.3.11-percent` before packaging. The Debian package version is `7.3.11-percent1`; the kernel's own release string has only one `-percent` suffix. The package profile includes common Intel, AMD/ATI, NVIDIA open-source graphics, Intel/Atheros/Realtek/MediaTek Wi-Fi, wired Ethernet, Btrfs/Ext4, and dm-crypt modules. GitHub Actions performs the same build through `.github/workflows/kernel.yml` and uploads the packages as an artifact.
 
 The build profile is an initial generic amd64 baseline, not a fully hardware-tuned configuration. Review the generated packages and test installation, initramfs generation, and boot in a disposable virtual machine before integrating them into the rootfs. The rootfs builder intentionally continues using Debian's kernel until those checks pass.
 

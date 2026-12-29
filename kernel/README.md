@@ -11,9 +11,9 @@ Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** 
 
 ## Percent configuration profile
 
-The build starts from upstream `x86_64_defconfig` and merges `config/kernel-percent.config`.
+The build starts from upstream `x86_64_defconfig` and merges `config/kernel-percent.config`. `CONFIG_LOCALVERSION="-percent"` is the only source of the local suffix; `LOCALVERSION_AUTO` is disabled. The builder checks `make kernelrelease` and fails unless it is exactly `7.3.11-percent`. Debian package metadata uses the independent package version `7.3.11-percent1`.
 
-The profile explicitly keeps Btrfs and Ext4 built into the kernel so either can serve as a root filesystem without depending on an early module load. XFS and VFAT remain modules. Common SATA/AHCI, SCSI disk, NVMe, USB host/storage, Intel i915 and AMD/ATI Radeon graphics support are requested as modules. ACPI, CPU frequency scaling, CPU idle, thermal management, firmware loading, EFI stub, initramfs, and devtmpfs are required. The x86-64 architecture uses a fixed 4 KiB base page size; its Kconfig does not expose `CONFIG_PAGE_SIZE_4KB` as a selectable option. The validator instead requires the Btrfs `CONFIG_PAGE_SIZE_LESS_THAN_256KB` guard, and the QEMU initramfs test confirms the running kernel reports 4 KiB pages.
+The profile explicitly keeps Btrfs and Ext4 built into the kernel so either can serve as a root filesystem without depending on an early module load. XFS and VFAT remain modules. Common SATA/AHCI, SCSI disk, NVMe, and USB host/storage support are requested as modules. The wireless stack includes cfg80211/mac80211 plus common Intel, Qualcomm/Atheros, Realtek, and MediaTek PCI/USB adapters. Graphics modules include Intel i915, AMDGPU, legacy AMD/ATI Radeon, and Nouveau. Wired Ethernet covers Intel e1000e/igc and Realtek r8169. Device Mapper and dm-crypt are built as modules for LUKS support; the Base System includes `cryptsetup-initramfs` so an installer can place the required modules and hooks in an encrypted-root initramfs. ACPI, CPU frequency scaling, CPU idle, thermal management, firmware loading, EFI stub, initramfs, and devtmpfs are required. The x86-64 architecture uses a fixed 4 KiB base page size; its Kconfig does not expose `CONFIG_PAGE_SIZE_4KB` as a selectable option. The validator instead requires the Btrfs `CONFIG_PAGE_SIZE_LESS_THAN_256KB` guard, and the QEMU initramfs test confirms the running kernel reports 4 KiB pages.
 
 PSI and memory cgroups provide resource-pressure visibility and resource accounting. ZRAM/ZSMALLOC are modules only: the kernel makes the capability available, but this build does not enable a ZRAM swap policy automatically. The userspace memory policy must be decided and tested separately.
 
@@ -32,7 +32,7 @@ Set `PERCENT_KERNEL_JOBS` to a positive integer to control build parallelism. Th
 The builder:
 1. Fetches the selected upstream stable tag and checks that the checked-out commit matches the tag.
 2. Starts from `x86_64_defconfig`, merges the Percent fragment, and runs `olddefconfig`.
-3. Rejects a configuration if required boot, filesystem, page-size guard, power, storage, graphics, or module options were dropped.
+3. Rejects a configuration if required boot, filesystem, page-size guard, power, storage, Wi-Fi, graphics, encryption, or module options were dropped.
 4. Builds Debian kernel packages with a stable local version suffix.
 5. Extracts and checks the image package, modules, and embedded kernel configuration.
 6. Writes package checksums and build provenance, including the upstream commit and configuration-fragment hash.
@@ -53,7 +53,7 @@ sudo bash scripts/test-kernel-boot.sh build/kernel-packages 7.3.11-percent1
 
 The kernel is **not yet approved as the installed default**. Before integration into the RootFS or a signed APT repository, require all of the following:
 
-- Successful clean build and package-content validation.
+- Successful clean build and package-content validation, including exact `7.3.11-percent` release naming and presence of representative Wi-Fi, GPU, and dm-crypt modules.
 - Successful QEMU initramfs boot.
 - Disposable VM tests for BIOS and UEFI boot, root-on-Btrfs and root-on-Ext4, networking, package installation/removal, and initramfs regeneration.
 - Hardware testing on older Intel laptops, AMD/ATI graphics, common Wi-Fi adapters, SATA and NVMe storage, USB, audio, suspend/resume, thermal management, and CPU frequency scaling.

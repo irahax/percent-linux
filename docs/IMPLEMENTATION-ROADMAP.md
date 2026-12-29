@@ -16,7 +16,7 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Initial upstream kernel build script and CI workflow.
 - [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
 - [x] Reproducible, successful RootFS build and artifact validation on CI (GitHub Actions run 52294298934 passed on 2026-12-28).
-- [ ] Successful kernel package build and package inspection (script hardened; build not yet verified).
+- [ ] Successful kernel package build and package inspection (hardware profile and exact release-string checks added; current CI run pending).
 - [ ] Boot tests in virtual machines and on physical hardware.
 
 ## Milestone 1 — Base System completion
@@ -30,6 +30,8 @@ Priority: critical.
 - [x] Validate first-boot account setup and rollback tests, plus RootFS network/resolver/time-service configuration, user/group, locale/timezone, machine-id, and DNS integration in CI. Full installed-system runtime testing remains a boot-test gate.
 - [x] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty RootFS (GitHub Actions run 52294298934 passed).
 - [x] Validate the console first-boot account flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
+- [x] Persist a first-boot pending-account journal and test recovery after an interrupted/power-loss-style setup.
+- [x] Gate tty1 getty on first-boot completion so a login prompt cannot race the setup service.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
 - [x] Keep desktop applications out of the minimal base manifest; the base manifest contains system and terminal utilities only.
 - [x] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
@@ -41,7 +43,8 @@ Exit criteria: **met for the RootFS bootstrap milestone** by GitHub Actions run 
 Priority: critical.
 
 - [ ] Verify the selected upstream LTS tag exists and pin its immutable commit and checksum.
-- [ ] Review Kconfig symbols and the generated .config; fail on unknown or unmet required options.
+- [x] Review and validate the generated .config for the required Wi-Fi, graphics, dm-crypt, filesystem, storage, and power-management options.
+- [x] Pin one kernel local-version suffix and reject a generated release string other than the exact expected value.
 - [ ] Separate generic kernel configuration from optional hardware/firmware profiles.
 - [ ] Build and inspect image, headers, modules, and Debian package dependencies.
 - [ ] Test initramfs generation and module loading.

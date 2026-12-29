@@ -18,7 +18,7 @@ The Base System is the smallest coherent operating-system foundation from which 
 
 Bash remains the system's baseline shell. Fish and Zsh are installed as available alternatives; the base setup does not silently change a user's login shell. Debian names the `bat` and `fd` executables `batcat` and `fdfind`; the rootfs build provides compatibility links at `/usr/local/bin/bat` and `/usr/local/bin/fd`. The `which` command is supplied by Debian's essential `debianutils` package, so the manifest records the real provider rather than a nonexistent standalone package.
 
-Desktop-only stacks, compositor-specific helpers, games, screen recording, virtual-machine suites, development toolchains and branded Ryoku utilities are deliberately not part of this general base set. They belong in separate desktop or optional profiles when Percent has a tested profile mechanism.
+Desktop-only stacks, compositor-specific helpers, games, screen recording, virtual-machine suites, development toolchains and shell-specific utilities are deliberately not part of this general base set. They belong in separate desktop or optional profiles when Percent has a tested profile mechanism.
 
 ### Percent-owned layer
 
@@ -54,11 +54,11 @@ make validate
 
 ## First-boot and account policy
 
-The build image contains no shared/default human login account and does not embed a password. On first boot, `percent-firstboot.service` runs from the system console before normal login prompts. It asks for a new username, full name, and password, creates the user with a home directory, grants administrative access through the `sudo` group, locks direct root password login, and writes a completion marker only after the account setup succeeds. If setup fails after creating the account, the script removes the partial account so the next boot can retry. The machine ID is intentionally empty in the image; the first-boot setup creates a unique machine ID before completing account setup.
+The build image contains no shared/default human login account and does not embed a password. On first boot, `percent-firstboot.service` runs from the system console before normal login prompts. It asks for a new username, full name, and password, creates the user with a home directory, grants administrative access through the `sudo` group, locks direct root password login, and writes a completion marker only after the account setup succeeds. A durable pending journal is written before account creation; failures trigger immediate cleanup, and a power loss or forced shutdown is recovered on the next boot by removing the incomplete account and retrying setup. The tty1 login prompt is gated on the completion marker. The machine ID is intentionally empty in the image; the first-boot setup creates a unique machine ID before completing account setup.
 
 ## Firmware policy
 
-The default amd64 image enables Debian `main`, `contrib`, `non-free`, and `non-free-firmware` and includes the selected Debian firmware packages, including Intel microcode. This favors broad hardware support. Firmware remains Debian-provided and subject to each package's upstream redistribution terms; users must be able to review installed firmware packages and the release documentation must disclose the proprietary-firmware inclusion. A future installer should offer a firmware-restricted choice where practical.
+The default amd64 image enables Debian `main`, `contrib`, `non-free`, and `non-free-firmware` and includes Intel and AMD CPU microcode, AMD/ATI graphics firmware, and selected Intel, Realtek, Qualcomm/Atheros, and MediaTek firmware packages. `cryptsetup-initramfs` supplies the initramfs hooks needed for LUKS-encrypted root/data layouts. This favors broad hardware support. Firmware remains Debian-provided and subject to each package's upstream redistribution terms; users must be able to review installed firmware packages and the release documentation must disclose the proprietary-firmware inclusion. A future installer should offer a firmware-restricted choice where practical.
 
 ## Build traceability and reproducibility
 

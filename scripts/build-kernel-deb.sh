@@ -52,9 +52,11 @@ make -C "$SOURCE_DIR" x86_64_defconfig
 "$SOURCE_DIR/scripts/kconfig/merge_config.sh" -m "$SOURCE_DIR/.config" "$CONFIG_FRAGMENT"
 # Btrfs requires PAGE_SIZE_LESS_THAN_256KB. On x86-64, select the supported
 # 4 KiB page-size choice explicitly; Kconfig derives the less-than guard.
-"$SOURCE_DIR/scripts/config" --enable PAGE_SIZE_4KB
-"$SOURCE_DIR/scripts/config" --disable LOCALVERSION_AUTO
+"$SOURCE_DIR/scripts/config" --file "$SOURCE_DIR/.config" --enable PAGE_SIZE_4KB
+"$SOURCE_DIR/scripts/config" --file "$SOURCE_DIR/.config" --disable LOCALVERSION_AUTO
 make -C "$SOURCE_DIR" olddefconfig
+echo "Resolved kernel page-size and root-filesystem options:"
+grep -E '^(CONFIG_PAGE_SIZE_4KB|CONFIG_PAGE_SIZE_LESS_THAN_256KB|CONFIG_PAGE_SIZE_256KB|CONFIG_BTRFS_FS|CONFIG_EXT4_FS)=' "$SOURCE_DIR/.config" || true
 bash "${ROOT_DIR}/scripts/validate-kernel-config.sh" "$SOURCE_DIR/.config"
 ACTUAL_KERNEL_RELEASE="$(make -s -C "$SOURCE_DIR" kernelrelease)"
 [[ "$ACTUAL_KERNEL_RELEASE" == "$EXPECTED_KERNEL_RELEASE" ]] || {

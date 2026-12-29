@@ -12,11 +12,12 @@ JOBS="${PERCENT_KERNEL_JOBS:-2}"
 TAG="v${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}"
 CONFIG_FRAGMENT="${ROOT_DIR}/config/kernel-percent.config"
 EXPECTED_VERSION="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent1"
+EXPECTED_KERNEL_RELEASE="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent"
 
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "PERCENT_KERNEL_JOBS must be a positive integer." >&2; exit 2; }
 HOST_ARCH="$(dpkg --print-architecture)"
 [[ "$HOST_ARCH" == "amd64" ]] || { echo "Percent kernel builds currently require an amd64 build host (found: $HOST_ARCH)." >&2; exit 1; }
-for cmd in git make gcc bc bison flex openssl pahole fakeroot dpkg dpkg-buildpackage dpkg-deb sha256sum; do
+for cmd in git make gcc bc bison flex openssl pahole fakeroot dpkg dpkg-buildpackage dpkg-deb dh sha256sum; do
   command -v "$cmd" >/dev/null || { echo "Missing build dependency: $cmd" >&2; exit 1; }
 done
 
@@ -47,9 +48,13 @@ make -C "$SOURCE_DIR" x86_64_defconfig
 "$SOURCE_DIR/scripts/config" --disable LOCALVERSION_AUTO
 make -C "$SOURCE_DIR" olddefconfig
 bash "${ROOT_DIR}/scripts/validate-kernel-config.sh" "$SOURCE_DIR/.config"
+ACTUAL_KERNEL_RELEASE="$(make -s -C "$SOURCE_DIR" kernelrelease)"
+[[ "$ACTUAL_KERNEL_RELEASE" == "$EXPECTED_KERNEL_RELEASE" ]] || {
+  echo "Unexpected kernel release string: $ACTUAL_KERNEL_RELEASE (expected $EXPECTED_KERNEL_RELEASE)." >&2
+  exit 1
+}
 
 make -C "$SOURCE_DIR" -j"$JOBS" bindeb-pkg \
-  LOCALVERSION=-percent \
   KDEB_PKGVERSION="$EXPECTED_VERSION" \
   KBUILD_BUILD_USER=percent \
   KBUILD_BUILD_HOST=build.percentlinux \
@@ -60,7 +65,7 @@ shopt -s nullglob
 packages=("$OUT_DIR"/*.deb)
 (("${#packages[@]}" > 0)) || { echo "Kernel build produced no Debian packages." >&2; exit 1; }
 
-bash "${ROOT_DIR}/scripts/validate-kernel-packages.sh" "$OUT_DIR" "$EXPECTED_VERSION"
+bash "${ROOT_DIR}/scripts/validate-kernel-packages.sh" "$OUT_DIR" "$EXPECTED_VERSION" "$EXPECTED_KERNEL_RELEASE"
 (
   cd "$OUT_DIR"
   sha256sum ./*.deb > SHA256SUMS
@@ -68,6 +73,7 @@ bash "${ROOT_DIR}/scripts/validate-kernel-packages.sh" "$OUT_DIR" "$EXPECTED_VER
   sha256sum -c SHA256SUMS
   {
     printf 'kernel_version=%s\n' "$EXPECTED_VERSION"
+    printf 'kernel_release=%s\n' "$EXPECTED_KERNEL_RELEASE"
     printf 'source_tag=%s\n' "$TAG"
     printf 'source_commit=%s\n' "$SOURCE_COMMIT"
     printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"

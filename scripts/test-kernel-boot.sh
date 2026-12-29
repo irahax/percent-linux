@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 PACKAGE_DIR="${1:-build/kernel-packages}"
 EXPECTED_VERSION="${2:-7.3.11-percent1}"
+EXPECTED_KERNEL_RELEASE="${3:-7.3.11-percent}"
 
 for cmd in dpkg-deb qemu-system-x86_64 cpio gzip timeout; do
   command -v "$cmd" >/dev/null || { echo "Missing boot-test dependency: $cmd" >&2; exit 2; }
@@ -25,8 +26,11 @@ done
 [[ -n "$image_package" ]] || { echo "Matching Percent linux-image package not found." >&2; exit 1; }
 
 dpkg-deb -x "$image_package" "$tmp/package"
-kernel_image="$(find "$tmp/package/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -print -quit)"
-[[ -n "$kernel_image" ]] || { echo "Kernel image not found in package." >&2; exit 1; }
+kernel_image="$tmp/package/boot/vmlinuz-$EXPECTED_KERNEL_RELEASE"
+[[ -s "$kernel_image" ]] || {
+  echo "Expected kernel image vmlinuz-$EXPECTED_KERNEL_RELEASE is missing (possible duplicated localversion suffix)." >&2
+  exit 1
+}
 
 busybox="$(command -v busybox)"
 cp "$busybox" "$tmp/initramfs/bin/busybox"

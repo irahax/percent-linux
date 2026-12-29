@@ -34,8 +34,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential busybox-static cpio flex git \
-            libelf-dev libncurses-dev libssl-dev openssl pahole dwarves \
+            bc bison build-essential busybox-static cpio debhelper flex git \
+            libdw-dev libelf-dev libncurses-dev libssl-dev openssl pahole dwarves \
             fakeroot qemu-system-x86 rsync xz-utils zstd
       - name: Validate generic optimization profile
         run: bash scripts/test-kernel-config.sh
@@ -44,9 +44,9 @@ jobs:
           PERCENT_KERNEL_JOBS: "2"
         run: bash scripts/build-kernel-deb.sh
       - name: Validate Debian packages and embedded config
-        run: bash scripts/validate-kernel-packages.sh build/kernel-packages 7.3.11-percent1
+        run: bash scripts/validate-kernel-packages.sh build/kernel-packages 7.3.11-percent1 7.3.11-percent
       - name: Boot kernel in QEMU using a minimal initramfs
-        run: sudo bash scripts/test-kernel-boot.sh build/kernel-packages 7.3.11-percent1
+        run: sudo bash scripts/test-kernel-boot.sh build/kernel-packages 7.3.11-percent1 7.3.11-percent
       - name: Upload validated kernel packages
         uses: actions/upload-artifact@v4
         with:

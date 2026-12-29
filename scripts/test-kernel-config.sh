@@ -16,7 +16,7 @@ CONFIG_PAGE_SIZE_LESS_THAN_256KB=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_DEVTMPFS=y
 CONFIG_FW_LOADER=y
-CONFIG_BTRFS_FS=y
+CONFIG_BTRFS_FS=m
 CONFIG_EXT4_FS=y
 CONFIG_EFI_STUB=y
 CONFIG_PSI=y
@@ -142,11 +142,11 @@ echo "Test 1/15: accept a complete generic amd64 profile"
 cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
 
-echo "Test 2/15: reject a missing boot-critical filesystem"
+echo "Test 2/15: reject missing Btrfs filesystem support"
 cp "$BASE_CONFIG" "$CONFIG"
-sed -i '/CONFIG_BTRFS_FS=y/d' "$CONFIG"
+sed -i '/^CONFIG_BTRFS_FS=/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
-  echo "Missing Btrfs was accepted." >&2
+  echo "Missing Btrfs support was accepted." >&2
   exit 1
 fi
 

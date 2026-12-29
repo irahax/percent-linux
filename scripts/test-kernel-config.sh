@@ -138,7 +138,7 @@ CONFIG_VIRTIO_NET=m
 CONFIG_DRM_VIRTIO_GPU=m
 EOF
 
-echo "Test 1/16: accept a complete generic amd64 profile"
+echo "Test 1/17: accept a complete generic amd64 profile"
 cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
 

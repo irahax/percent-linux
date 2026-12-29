@@ -1,7 +1,8 @@
 [Unit]
 Description=Percent Linux first-boot account setup
 After=local-fs.target
-Before=getty.target
+Before=getty.target getty@tty1.service
+StartLimitIntervalSec=0
 ConditionPathExists=!/var/lib/percent/firstboot-complete
 
 [Service]
@@ -14,6 +15,8 @@ TTYPath=/dev/console
 TTYReset=yes
 TTYVHangup=yes
 TimeoutStartSec=0
+Restart=on-failure
+RestartSec=5s
 RemainAfterExit=yes
 
 [Install]

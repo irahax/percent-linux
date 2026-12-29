@@ -33,7 +33,7 @@ The rootfs builder:
 1. bootstraps Debian Trixie from a pinned `snapshot.debian.org` archive state;
 2. installs the Debian foundation and general utility manifest using build-only snapshot APT sources;
 3. installs Percent-owned packages if the Percent manifest is non-empty;
-4. adds Debian command-name compatibility links, installs the first-boot setup service, and applies Percent release identity and initial system configuration;
+4. diverts `/etc/os-release` from Debian `base-files`, adds Debian command-name compatibility links, installs the first-boot setup service and tty1 gate, and applies Percent release identity and initial system configuration;
 5. replaces temporary snapshot sources with the normal live Debian Trixie sources before finalizing the installed rootfs;
 6. records package counts, the kernel fallback, snapshot/source/manifest/release hashes, an exact sorted dpkg package lock, and an SPDX 2.3 package-level SBOM;
 7. leaves `/etc/machine-id` empty and enables first-boot, network, resolver, and time services without starting them inside the build chroot.
@@ -54,7 +54,7 @@ make validate
 
 ## First-boot and account policy
 
-The build image contains no shared/default human login account and does not embed a password. On first boot, `percent-firstboot.service` runs from the system console before normal login prompts. It asks for a new username, full name, and password, creates the user with a home directory, grants administrative access through the `sudo` group, locks direct root password login, and writes a completion marker only after the account setup succeeds. If setup fails after creating the account, the script removes the partial account so the next boot can retry. The machine ID is intentionally empty in the image; the first-boot setup creates a unique machine ID before completing account setup.
+The build image contains no shared/default human login account and does not embed a password. On first boot, `percent-firstboot.service` runs from the system console before normal login prompts; tty1 remains gated until setup completes. The flow rejects usernames that collide with an existing user or system group, validates the full name, and uses an atomic pending-account journal. If setup fails or power is lost, the next attempt recovers only the incomplete account state recorded by that journal; it never removes a pre-existing system group. The service retries after failure, keeps root password login locked, and writes the completion marker only after account setup succeeds. The machine ID is intentionally empty in the image; first-boot creates a unique ID before completing account setup.
 
 ## Firmware policy
 

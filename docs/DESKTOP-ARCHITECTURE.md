@@ -2,7 +2,7 @@
 
 ## Goal
 
-%Shell is the shared Percent desktop shell, based on a heavily customized fork of Impasto. The shell's visual identity and common UI should remain consistent across supported window managers and compositors.
+%Shell is the shared Percent desktop shell. Its production implementation is planned as a Percent-owned project built from scratch, not as a shipped Impasto fork. Its visual identity and common UI should remain consistent across supported window managers and compositors.
 
 The shell must not be tightly coupled to one compositor. Compositor-specific operations belong behind separate adapters.
 
@@ -10,9 +10,9 @@ The shell must not be tightly coupled to one compositor. Compositor-specific ope
 
 | Percent release | Supported session target |
 |---|---|
-| Astraea 1.0.0 U N | Hyprland |
-| Astraea 1.1.0 S N | Hyprland and Niri |
-| Future releases | Hyprland, Niri, MangoWM, AwesomeWM on Xorg |
+| Astraea 0.1 | Hyprland (first target; integration pending) |
+| Future releases | Niri, MangoWM, and AwesomeWM on Xorg, after separate adapter validation |
+
 
 These are project targets, not claims that all sessions are implemented today.
 
@@ -28,11 +28,11 @@ The UI should consume a stable internal interface rather than call compositor-sp
 
 ### Hyprland
 
-Use the Hyprland IPC interfaces for compositor state and control. This is the first supported adapter for Astraea 1.0.0.
+Use the Hyprland IPC interfaces for compositor state and control. This is the first adapter target for Astraea 0.1; it is not yet a release-validated session.
 
 ### Niri
 
-Implement a separate adapter using Niri's documented IPC and event stream. Targeted for Astraea 1.1.0.
+Implement a separate adapter using Niri's documented IPC and event stream after the Hyprland session is stable.
 
 ### MangoWM
 
@@ -62,8 +62,8 @@ Each desktop target needs:
 
 ## Current implementation status
 
-The separate `irahax/percent-shell` repository contains a substantial Quickshell UI and a Hyprland configuration. It is still under development and is not yet a verified Percent desktop package.
+The separate `irahax/percent-shell` repository contains experimental Quickshell UI and Hyprland configuration work. It is not a verified Percent desktop package; the production %Shell implementation must follow the from-scratch decision and be validated on Debian before packaging.
 
-Its current setup script and package manifests are Arch Linux-oriented (pacman/AUR). They are not a supported installation path on Percent's Debian base. Debian package mapping, Quickshell/Hyprland version compatibility, service integration, and a tested Percent session entry remain required before this shell can be shipped with Astraea.
+The experimental setup script and package manifests are Arch Linux-oriented (`pacman`/AUR), not a supported installation path on Percent's Debian base. Debian package mapping, Quickshell/Hyprland compatibility, service integration, and a tested Percent session entry remain required before any shell can ship with Astraea.
 
 This document is the target architecture. Niri, MangoWM, and AwesomeWM/Xorg adapters are not claimed to be implemented.

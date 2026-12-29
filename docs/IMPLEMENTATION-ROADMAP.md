@@ -10,7 +10,7 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Shell syntax and package-manifest validation.
 - [x] Cross-check release identity between build config, os-release, and Percent release metadata.
 - [x] Rootfs bootstrap configures the locale before generating it and links the system resolver to systemd-resolved.
-- [x] Kernel build script rejects missing baseline config options and removes stale package artifacts before building.
+- [x] Kernel build script uses a pinned upstream source revision, Debian's generic amd64 config baseline, and a Percent hardware overlay; it rejects missing generated options and stale artifacts.
 - [x] Kernel artifacts include checksums and build provenance metadata.
 - [x] Rootfs validation script.
 - [x] Initial upstream kernel build script and CI workflow.
@@ -27,9 +27,9 @@ Priority: critical.
 - [x] Record source, manifest, and release metadata hashes in the rootfs build manifest.
 - [x] Normalize CI artifact ordering, ownership, timestamps, and gzip headers.
 - [x] Add a CI regression check that refuses to overwrite a non-empty rootfs target.
-- [ ] Validate the first-boot, network, resolver, and time services plus user/group, locale/timezone, machine-id generation, and DNS integration on the latest full CI run.
+- [ ] Pass the updated CI regression suite for first-boot username/system-group collisions, interrupted-setup recovery, tty1 ordering and retry, `/etc/os-release` diversion, RootFS package validation, network, resolver, and time services.
 - [ ] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty rootfs; tests are implemented, latest end-to-end result pending.
-- [ ] Validate the implemented console first-boot flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
+- [ ] Pass CI validation of the console first-boot flow: create a non-root administrator, reject reserved users and groups, assign `sudo`, set its password, lock root password login, and safely recover partial account creation after failure or interruption.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
 - [x] Keep desktop applications out of the minimal base manifest; the base manifest contains system and terminal utilities only.
 - [ ] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
@@ -40,11 +40,11 @@ Exit criteria: a clean snapshot-pinned CI rootfs build passes the full validator
 
 Priority: critical.
 
-- [ ] Verify the selected upstream LTS tag exists and pin its immutable commit and checksum.
-- [ ] Review Kconfig symbols and the generated .config; fail on unknown or unmet required options.
+- [x] Pin the selected upstream stable tag to an immutable commit and pin the Debian generic amd64 config package version and SHA-256 from the Debian snapshot.\n- [ ] Verify both pinned inputs and the generated kernel config during a clean CI build.
+- [x] Add a generated-config validator and regression tests for invalid Kconfig types and missing hardware options.\n- [ ] Pass clean CI validation against the actual Linux 7.3.11 `.config` after `olddefconfig`.
 - [ ] Separate generic kernel configuration from optional hardware/firmware profiles.
-- [ ] Build and inspect image, headers, modules, and Debian package dependencies.
-- [ ] Test initramfs generation and module loading.
+- [x] Add package-content validation for image naming, modules, embedded config, version metadata, and Debian package architecture.\n- [ ] Pass a clean kernel package build and package-content validation in CI.
+- [x] Add a QEMU initramfs boot smoke test and verify the x86-64 guest's 4 KiB base-page report.\n- [ ] Pass the QEMU boot test and test initramfs/module behavior in a disposable installed VM.
 - [ ] Test BIOS/MBR and UEFI boot in disposable virtual machines.
 - [ ] Test storage, networking, graphics, suspend/resume, and Wi-Fi on representative hardware.
 - [ ] Integrate the Percent kernel only after the Debian fallback and recovery path are proven.
@@ -104,8 +104,8 @@ Exit criteria: a failed system update cannot replace the last known-good bootabl
 
 Priority: high, after install and boot are reliable.
 
-- [x] Establish the separate %Shell source tree and document its Impasto-derived provenance and license.
-- [x] Existing %Shell repository contains a substantial Quickshell UI and Hyprland session configuration.
+- [x] Establish a separate %Shell source repository; the production shell is to be implemented as Percent-owned code from scratch, not shipped as an Impasto fork.
+- [x] The experimental %Shell repository contains Quickshell UI and a Hyprland configuration; its Arch-oriented setup is not a supported Debian installation path.
 - [ ] Verify and stabilize the shared Quickshell UI and its settings/theme system for Percent's Debian base.
 - [ ] Implement the Hyprland adapter for the first Astraea desktop target.
 - [ ] Implement session startup, logout, lock, idle, portals, audio, network, Bluetooth, and power integration.

@@ -23,6 +23,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Check shell syntax and test fixtures
         run: make check
+      - name: Test system generations on a Btrfs loop device
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends btrfs-progs grub-common
+          sudo bash scripts/test-generations.sh
       - name: Check required project files
         run: |
           test -s config/release.conf
@@ -41,6 +46,12 @@ jobs:
           test -s scripts/test-build-rootfs.sh
           test -s system/usr/lib/percent/firstboot-setup
           test -s system/etc/systemd/system/percent-firstboot.service
+          test -s system/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf
+          test -s scripts/validate-kernel-config.sh
+          test -s scripts/test-kernel-config.sh
+          test -s scripts/validate-kernel-packages.sh
+          test -s scripts/test-kernel-boot.sh
+          test -s config/kernel-percent.config
           test -s system/etc/apt/sources.list.d/percent-build.sources
           test -s system/etc/NetworkManager/conf.d/10-percent-dns.conf
 
@@ -85,13 +96,16 @@ jobs:
           sudo chroot build/rootfs /usr/lib/systemd/systemd --version
           sudo chroot build/rootfs /usr/sbin/NetworkManager --version
           sudo chroot build/rootfs /usr/bin/resolvectl --version
-          sudo chroot build/rootfs /usr/bin/systemd-analyze verify percent-firstboot.service
+          sudo chroot build/rootfs /usr/bin/systemd-analyze verify percent-firstboot.service getty@tty1.service
           sudo chroot build/rootfs /usr/bin/getent group sudo
           sudo chroot build/rootfs /usr/bin/which bash
           test -s build/rootfs/etc/ssl/certs/ca-certificates.crt
           sudo chroot build/rootfs /usr/bin/locale -a | grep -qi en_US.utf8
           grep -Fqx '[main]' build/rootfs/etc/NetworkManager/conf.d/10-percent-dns.conf
           grep -qx 'dns=systemd-resolved' build/rootfs/etc/NetworkManager/conf.d/10-percent-dns.conf
+          test -f build/rootfs/etc/os-release.debian
+          test ! -L build/rootfs/etc/os-release
+          sudo chroot build/rootfs dpkg-divert --list /etc/os-release | grep -Fq '/etc/os-release.debian'
           sudo chroot build/rootfs /usr/bin/apt-get check
       - name: Inspect generated initramfs
         run: |
@@ -120,6 +134,7 @@ jobs:
             --name "$PERCENT_PRETTY_NAME $ARCHITECTURE Root Filesystem" \
             --snapshot-id "$DEBIAN_SNAPSHOT_ID" --check
       - name: Package build output
+        shell: bash
         run: |
           # Normalize archive metadata so identical rootfs inputs produce identical tar/gzip streams.
           sudo tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \

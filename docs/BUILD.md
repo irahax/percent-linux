@@ -5,13 +5,15 @@
 Use a Debian 13 (Trixie) or compatible Linux host with root privileges, network access, and enough free disk space.
 
 ```sh
-sudo apt install debootstrap debian-archive-keyring gpgv wget make
+sudo apt install debootstrap debian-archive-keyring gpgv wget python3 make
 make rootfs
 make validate
 make check
 ```
 
-This creates a configured Debian-based root filesystem. NetworkManager is explicitly integrated with systemd-resolved. CA certificates are seeded during debootstrap so the first HTTPS APT update has a trust store, and the builder replaces bootstrap APT entries with one reviewed deb822 source file. CI validates every manifest package, dpkg consistency, systemd service enablement, locale and DNS configuration, archive-keyring trust, GRUB BIOS/UEFI module files, runtime binaries, and kernel/initramfs contents. The build also records every installed package and version in `build/packages.lock.tsv`, with its checksum and package count in `build/manifest.txt`. Positive and negative validator fixtures run before the real build. This is a root filesystem artifact, not a bootable installer or ISO.
+This creates a configured Debian-based root filesystem. NetworkManager is explicitly integrated with systemd-resolved. The builder diverts Debian's `/etc/os-release` path with `dpkg-divert` before installing Percent identity, so later `base-files` upgrades do not replace the Percent-owned file. It also gates the tty1 getty on first-boot completion and retains the target if mount cleanup cannot be confirmed. CI validates manifest packages, dpkg consistency, service enablement, the first-boot retry/recovery flow, os-release diversion, locale and DNS configuration, archive-keyring trust, GRUB BIOS/UEFI module files, runtime binaries, and kernel/initramfs contents. The build records the package lock and SPDX SBOM in `build/`. Positive and negative validator fixtures run before the real build. This is a root filesystem artifact, not a bootable installer or ISO.
+
+`make validate` can run without root; in that case it reports the protected `/etc/shadow` check as skipped. Use `sudo make validate` to verify root-account locking as well.
 
 ## Percent kernel packages
 
@@ -21,13 +23,13 @@ On a Debian/Ubuntu amd64 build host, install the kernel build dependencies:
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y bc bison build-essential flex git libelf-dev libncurses-dev libssl-dev openssl pahole dwarves fakeroot rsync xz-utils zstd
+sudo apt-get install -y bc bison build-essential debhelper flex git libdw-dev libelf-dev libncurses-dev libssl-dev openssl pahole dwarves fakeroot qemu-system-x86 rsync wget xz-utils zstd
 make kernel
 ```
 
-The build fetches the upstream stable tag, applies Percent's initial x86-64 configuration profile, and creates Debian kernel packages under `build/kernel-packages/`. GitHub Actions performs the same build through `.github/workflows/kernel.yml` and uploads the packages as an artifact.
+The build fetches the pinned upstream stable tag, extracts Debian's checksum-pinned generic amd64 config from the dated Debian snapshot, applies `config/kernel-percent.config`, and validates the generated `.config` after `olddefconfig`. It verifies the exact `kernelrelease` before creating Debian packages under `build/kernel-packages/`. Run `make test-kernel-config` for the fast config regression suite. After a successful build, run `scripts/validate-kernel-packages.sh` and the QEMU smoke test `sudo scripts/test-kernel-boot.sh`. GitHub Actions performs these checks on relevant pull requests and uploads the resulting packages as an artifact.
 
-The build profile is an initial generic amd64 baseline, not a fully hardware-tuned configuration. Review the generated packages and test installation, initramfs generation, and boot in a disposable virtual machine before integrating them into the rootfs. The rootfs builder intentionally continues using Debian's kernel until those checks pass.
+The kernel remains a CI artifact, not the installed default. QEMU verifies only that the image reaches a minimal initramfs; separate BIOS/UEFI virtual-machine and physical-hardware tests are still required. The RootFS continues using Debian's known-good kernel until those release gates pass.
 
 ## Safety boundary
 

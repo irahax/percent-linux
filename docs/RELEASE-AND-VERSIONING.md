@@ -1,12 +1,12 @@
 # Percent releases and versioning
 
-## Percent is not a rolling, stable, or hybrid-release distribution
+## Hybrid release model
 
-Percent does not impose one distribution-wide package cadence or one global stability channel. The operating system release identity and the version policy of each installed application are separate concerns.
+Percent uses a hybrid release model. The operating-system foundation is delivered through named Percent releases built on a curated Debian base; application versions and update policies can be selected independently. Percent therefore has a platform release identity without forcing every installed application to follow one upstream cadence.
 
 A user can select the version policy independently for each application through Aqua. For example, one application can follow its newest upstream release while another remains pinned to an exact version selected by the user. Aqua must show the source, version, and update policy before applying a change.
 
-Percent release labels describe a particular Percent release; they do not force every application to use the same channel.
+Percent release labels describe the platform's release maturity and type; they do not force every application to use the same upstream version.
 
 ## Release channel codes
 
@@ -26,7 +26,7 @@ Percent release labels describe a particular Percent release; they do not force 
 | B | Best | A curated release emphasizing a selected set of capabilities |
 | P | Popular | A release curated around commonly requested choices |
 
-The channel and type are independent labels. For example, `1.0.0 U N` means an Unstable-channel New release, while `1.1.0 S N` means a Stable-channel New release.
+The channel and type are independent labels. The current platform release is Percent 0.1 (Astraea); channel and type codes should only be attached to a release when its metadata and release notes explicitly declare them. In general, `U N` means an Unstable-channel New release, while `S L` means a Stable-channel LTS release.
 
 A label is not a substitute for a published support policy. In particular, LTS releases must document their maintenance window, security-fix policy, and end-of-life date.
 

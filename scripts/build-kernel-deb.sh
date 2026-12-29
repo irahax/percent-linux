@@ -31,10 +31,15 @@ rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 find "$WORK_DIR" -maxdepth 1 -type f -name '*.deb' -delete
 if [[ ! -d "$SOURCE_DIR/.git" ]]; then
-  git clone --filter=blob:none --no-checkout https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git "$SOURCE_DIR"
+  rm -rf "$SOURCE_DIR"
+  mkdir -p "$SOURCE_DIR"
+  git -C "$SOURCE_DIR" init
+  git -C "$SOURCE_DIR" remote add origin https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+else
+  git -C "$SOURCE_DIR" remote set-url origin https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
 fi
 
-git -C "$SOURCE_DIR" fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+git -C "$SOURCE_DIR" fetch --depth=1 --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
 git -C "$SOURCE_DIR" checkout --detach "$TAG"
 SOURCE_COMMIT="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
 TAG_COMMIT="$(git -C "$SOURCE_DIR" rev-parse "$TAG^{commit}")"
@@ -78,7 +83,7 @@ bash "${ROOT_DIR}/scripts/validate-kernel-packages.sh" "$OUT_DIR" "$EXPECTED_VER
     printf 'source_commit=%s\n' "$SOURCE_COMMIT"
     printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
     printf 'architecture=amd64\n'
-    printf 'profile=debian-amd64-generic-plus-percent-overlay\n'
+    printf 'profile=upstream-x86_64-defconfig-plus-percent-hardware-overlay\n'
     printf 'base_config_profile=%s\n' 'upstream-x86_64_defconfig'
     printf 'config_fragment_sha256=%s\n' "$(awk '{print $1}' CONFIG-SHA256)"
   } > BUILD-INFO

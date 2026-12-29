@@ -17,7 +17,7 @@ done
 mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
-  "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
+  "$ROOTFS/etc/systemd/system/multi-user.target.wants" "$ROOTFS/etc/systemd/system/getty@tty1.service.d" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/usr/lib/percent" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
@@ -29,6 +29,7 @@ cat > "$ROOTFS/etc/os-release" <<'EOF'
 ID=percent
 VERSION_CODENAME=astraea
 EOF
+printf 'ID=debian\n' > "$ROOTFS/etc/os-release.debian"
 cat > "$ROOTFS/etc/percent-release" <<'EOF'
 PERCENT_CODENAME="astraea"
 EOF
@@ -83,12 +84,19 @@ ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 ln -s /lib/systemd/system/multi-user.target "$ROOTFS/etc/systemd/system/default.target"
 cat > "$ROOTFS/etc/systemd/system/percent-firstboot.service" <<'EOF'
 [Unit]
-Before=getty.target
+Before=getty.target getty@tty1.service
 [Service]
 ExecStart=/usr/lib/percent/firstboot-setup
 TTYPath=/dev/console
+Restart=on-failure
+RestartSec=5s
 [Install]
 WantedBy=multi-user.target
+EOF
+cat > "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" <<'EOF'
+[Unit]
+After=percent-firstboot.service
+ConditionPathExists=/var/lib/percent/firstboot-complete
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$ROOTFS/usr/lib/percent/firstboot-setup"
 chmod 0755 "$ROOTFS/usr/lib/percent/firstboot-setup"
@@ -124,6 +132,7 @@ mapfile -t packages < <(
 )
 
 : > "$ROOTFS/var/lib/dpkg/status"
+printf '/etc/os-release\n/etc/os-release.debian\n:\n' > "$ROOTFS/var/lib/dpkg/diversions"
 for package in "${packages[@]}"; do
   cat >> "$ROOTFS/var/lib/dpkg/status" <<EOF
 Package: $package
@@ -203,11 +212,28 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 
-echo "Test 9/9: missing UEFI GRUB modules must fail"
+echo "Test 9/11: missing UEFI GRUB modules must fail"
 rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2
   exit 1
 fi
+
+echo "Test 10/11: missing os-release diversion must fail"
+cp "$ROOTFS/var/lib/dpkg/diversions" "$TMP_DIR/diversions.backup"
+: > "$ROOTFS/var/lib/dpkg/diversions"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a RootFS without the os-release dpkg diversion." >&2
+  exit 1
+fi
+mv "$TMP_DIR/diversions.backup" "$ROOTFS/var/lib/dpkg/diversions"
+
+echo "Test 11/11: missing tty1 first-boot gate must fail"
+mv "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" "$TMP_DIR/getty-gate.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a RootFS without the tty1 first-boot gate." >&2
+  exit 1
+fi
+mv "$TMP_DIR/getty-gate.backup" "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
 
 echo "All rootfs validator tests passed."

@@ -10,7 +10,7 @@ fi
 required=(
   CONFIG_64BIT=y CONFIG_X86_64=y CONFIG_MODULES=y
   CONFIG_BLK_DEV_INITRD=y CONFIG_DEVTMPFS=y
-  CONFIG_FW_LOADER=y CONFIG_EXT4_FS=y CONFIG_EFI_STUB=y
+  CONFIG_FW_LOADER=y CONFIG_BTRFS_FS=y CONFIG_EXT4_FS=y CONFIG_EFI_STUB=y
   CONFIG_PSI=y CONFIG_CGROUPS=y CONFIG_MEMCG=y
   CONFIG_ACPI=y CONFIG_ACPI_AC=y CONFIG_ACPI_BATTERY=y CONFIG_ACPI_BUTTON=y
   CONFIG_CPU_FREQ=y CONFIG_CPU_IDLE=y CONFIG_THERMAL=y
@@ -34,11 +34,6 @@ for option in "${required[@]}"; do
     exit 1
   }
 done
-
-if ! grep -Fqx 'CONFIG_BTRFS_FS=y' "$CONFIG_FILE" && ! grep -Fqx 'CONFIG_BTRFS_FS=m' "$CONFIG_FILE"; then
-  echo "Btrfs filesystem support must be built in or available as a kernel module." >&2
-  exit 1
-fi
 
 grep -Eq '^CONFIG_LSM="[^"]*apparmor[^"]*"$' "$CONFIG_FILE" || {
   echo "AppArmor is missing from the enabled LSM order." >&2

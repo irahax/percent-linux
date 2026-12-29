@@ -116,16 +116,34 @@ openssh-client
 apparmor
 apparmor-utils
 bluez
+bluez-firmware
+bolt
+fwupd
+iio-sensor-proxy
+modemmanager
 polkitd
 udisks2
 upower
+usb-modeswitch
+usb-modeswitch-data
 
-# Console keyboard and non-desktop audio diagnostics
+# Console keyboard and complete non-desktop audio hardware support
 console-setup
 keyboard-configuration
 alsa-utils
+alsa-ucm-conf
+alsa-topology-conf
+firmware-sof-signed
 
-# Hardware and system diagnostics
+# Graphics userspace drivers and media acceleration
+libgl1-mesa-dri
+mesa-vulkan-drivers
+mesa-va-drivers
+mesa-vdpau-drivers
+intel-media-va-driver
+vainfo
+
+# Cameras, removable media, firmware and hardware diagnostics
 pciutils
 usbutils
 dmidecode
@@ -133,17 +151,63 @@ lshw
 lsof
 lm-sensors
 smartmontools
+nvme-cli
+mmc-utils
+mdadm
+tpm2-tools
+v4l-utils
 strace
 acpi
 intel-microcode
 amd64-microcode
+
+# Debian PC and server firmware coverage. Keep these explicit because the
+# rootfs builder intentionally uses --no-install-recommends.
 firmware-linux-free
+firmware-linux
 firmware-linux-nonfree
+firmware-misc-nonfree
 firmware-amd-graphics
+firmware-intel-graphics
+firmware-intel-misc
+firmware-intel-sound
 firmware-iwlwifi
+firmware-ipw2x00
 firmware-realtek
 firmware-atheros
 firmware-mediatek
+firmware-brcm80211
+firmware-libertas
+firmware-carl9170
+firmware-ath9k-htc
+firmware-ti-connectivity
+firmware-zd1211
+firmware-qcom-soc
+firmware-qcom-media
+firmware-cirrus
+firmware-ast
+firmware-nvidia-graphics
+firmware-bnx2
+firmware-bnx2x
+firmware-cavium
+firmware-myricom
+firmware-netronome
+firmware-netxen
+firmware-qlogic
+
+# Printing, scanning and network-discovered peripherals
+avahi-daemon
+cups
+cups-client
+cups-filters
+ipp-usb
+libsane1
+sane-utils
+
+# Smart-card and biometric device foundations
+fprintd
+pcscd
+libccid
 
 # Storage, encryption and filesystem support
 e2fsprogs

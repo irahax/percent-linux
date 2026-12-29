@@ -24,6 +24,8 @@ required=(
   'CONFIG_LOCALVERSION="-percent"'
   CONFIG_RFKILL=y CONFIG_WLAN=y CONFIG_CFG80211=m CONFIG_MAC80211=m
   CONFIG_BLK_DEV_DM=m CONFIG_DM_CRYPT=m
+  CONFIG_I2C=y CONFIG_HID=y CONFIG_INPUT=y
+  CONFIG_MEDIA_SUPPORT=y CONFIG_MEDIA_CAMERA_SUPPORT=y CONFIG_MEDIA_USB_SUPPORT=y
 )
 for option in "${required[@]}"; do
   grep -Fqx "$option" "$CONFIG_FILE" || {
@@ -74,4 +76,23 @@ for option in "${modules[@]}"; do
   }
 done
 
-echo "Percent generic amd64 kernel configuration is valid."
+# These drivers may be built-in or modules depending on upstream dependencies.
+hardware_support=(
+  CONFIG_I2C_CHARDEV CONFIG_I2C_I801 CONFIG_I2C_PIIX4
+  CONFIG_HID_GENERIC CONFIG_HID_MULTITOUCH CONFIG_HID_WACOM
+  CONFIG_INPUT_EVDEV CONFIG_I2C_HID CONFIG_I2C_HID_ACPI CONFIG_MOUSE_PS2
+  CONFIG_MMC CONFIG_MMC_BLOCK CONFIG_MMC_SDHCI CONFIG_MMC_SDHCI_PCI CONFIG_MMC_SDHCI_ACPI
+  CONFIG_VIDEO_DEV CONFIG_USB_VIDEO_CLASS
+  CONFIG_THUNDERBOLT CONFIG_TYPEC CONFIG_TYPEC_UCSI
+  CONFIG_WWAN CONFIG_USB_WDM CONFIG_USB_NET_CDC_MBIM CONFIG_USB_NET_QMI_WWAN
+  CONFIG_USB_SERIAL CONFIG_USB_SERIAL_OPTION
+  CONFIG_VIRTIO CONFIG_VIRTIO_PCI CONFIG_VIRTIO_BLK CONFIG_VIRTIO_NET CONFIG_DRM_VIRTIO_GPU
+)
+for option in "${hardware_support[@]}"; do
+  grep -Eq "^${option}=(y|m)$" "$CONFIG_FILE" || {
+    echo "Required general hardware support missing: $option" >&2
+    exit 1
+  }
+done
+
+echo "Percent generic amd64 hardware configuration is valid."

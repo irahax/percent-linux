@@ -13,7 +13,8 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Kernel build script rejects missing baseline config options and removes stale package artifacts before building.
 - [x] Kernel artifacts include checksums and build provenance metadata.
 - [x] Rootfs validation script.
-- [ ] Extend the Base System with AppArmor enforcement, PAM/logind session integration, Bluetooth, removable-storage authorization, power reporting, console keyboard support, ALSA hardware diagnostics, zram swap and periodic TRIM; validate a clean build and boot before marking this baseline complete.
+- [x] Add AppArmor, PAM/logind session integration, Bluetooth, removable-storage authorization, power reporting, console keyboard support, ALSA UCM/topology and SOF firmware, zram swap, periodic TRIM, broad Debian PC/server firmware, printer/scanner, Thunderbolt, WWAN, camera, sensor and storage-device foundations to Base manifests.
+- [ ] Validate the expanded hardware package set against the pinned Debian snapshot and boot representative physical devices before declaring hardware coverage complete.
 - [x] Initial upstream kernel build script and CI workflow.
 - [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
 - [x] Reproducible, successful RootFS build and artifact validation on CI (GitHub Actions run 52294298934 passed on 2026-12-28).
@@ -46,7 +47,9 @@ Priority: critical.
 - [ ] Verify the selected upstream LTS tag exists and pin its immutable commit and checksum.
 - [x] Review and validate the generated .config for the required Wi-Fi, graphics, dm-crypt, filesystem, storage, and power-management options.
 - [x] Pin one kernel local-version suffix and reject a generated release string other than the exact expected value.
+- [x] Replace upstream `x86_64_defconfig` as the generic build base with Debian's checksum-pinned amd64 distribution config, then apply the Percent hardware overlay.
 - [ ] Separate generic kernel configuration from optional hardware/firmware profiles.
+- [ ] Validate camera/UVC, touch/HID, I2C-HID, SD/MMC, Thunderbolt, USB Type-C, WWAN and VirtIO options against the generated Linux 7.3.11 configuration.
 - [ ] Build and inspect image, headers, modules, and Debian package dependencies.
 - [ ] Test initramfs generation and module loading.
 - [ ] Test BIOS/MBR and UEFI boot in disposable virtual machines.

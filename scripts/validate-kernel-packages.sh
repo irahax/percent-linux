@@ -63,7 +63,17 @@ for option in \
   'CONFIG_BT=y' \
   'CONFIG_BT_HCIBTUSB=y' \
   'CONFIG_SND_HDA_INTEL=m' \
-  'CONFIG_SND_USB_AUDIO=m'; do
+  'CONFIG_SND_USB_AUDIO=m' \
+  'CONFIG_HID=y' \
+  'CONFIG_INPUT=y' \
+  'CONFIG_I2C=y' \
+  'CONFIG_MEDIA_SUPPORT=y' \
+  'CONFIG_USB_VIDEO_CLASS=m' \
+  'CONFIG_THUNDERBOLT=m' \
+  'CONFIG_MMC_SDHCI=m' \
+  'CONFIG_TYPEC=m' \
+  'CONFIG_WWAN=m' \
+  'CONFIG_VIRTIO_PCI=m'; do
   grep -Fqx "$option" "$config_file" || {
     echo "Packaged kernel config is missing: $option" >&2
     exit 1
@@ -93,6 +103,12 @@ module_patterns=(
   'snd-hda-codec-realtek.ko*'
   'snd-hda-codec-hdmi.ko*'
   'snd-usb-audio.ko*'
+  'hid-multitouch.ko*'
+  'i2c-hid.ko*'
+  'uvcvideo.ko*'
+  'thunderbolt.ko*'
+  'mmc_block.ko*'
+  'virtio_pci.ko*'
 )
 for pattern in "${module_patterns[@]}"; do
   if ! find "$module_dir" -type f -name "$pattern" -print -quit | grep -q .; then

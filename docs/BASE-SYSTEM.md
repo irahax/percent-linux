@@ -16,8 +16,13 @@ The Base System is the smallest coherent operating-system foundation from which 
 - Network troubleshooting: DNS utilities, tracepath, traceroute, ethtool, iw and rfkill.
 - Storage support: ext filesystems, Btrfs, exFAT, NTFS, XFS, LVM, LUKS encryption and UDisks2.
 - Security and sessions: AppArmor with its kernel LSM enabled, profile-loading service and administration tools; `libpam-systemd` connects login sessions to systemd-logind.
-- Hardware services: BlueZ for Bluetooth, UPower for battery/power information, and Polkit with UDisks2 for privileged storage operations.
-- Console and sound hardware: console keyboard/font configuration plus ALSA diagnostics for HDA and USB audio devices.
+- Hardware services: BlueZ and Broadcom Bluetooth firmware, UPower, Thunderbolt authorization through bolt, firmware lifecycle management through fwupd, mobile broadband through ModemManager, and sensor access through iio-sensor-proxy. Polkit with UDisks2 handles privileged storage operations.
+- Audio hardware: ALSA utilities plus UCM/topology profiles and Intel SOF firmware cover HDA, DSP-based laptop audio and USB audio. PipeWire/WirePlumber routing remains in %Shell.
+- Graphics: Mesa OpenGL/Vulkan/VA-API/VDPAU userspace drivers complement kernel DRM drivers and vendor firmware; proprietary NVIDIA driver stacks remain separately installable where required.
+- Human-interface devices: the generic kernel profile includes USB/Bluetooth HID, I2C-HID, PS/2 touchpads, multitouch panels, Wacom tablets, game-controller foundations and standard input event support.
+- Imaging and removable media: V4L2/UVC cameras, SD/MMC readers, USB mass-storage, NVMe/SATA/SCSI and software RAID foundations, with nvme-cli, mmc-utils and mdadm diagnostics.
+- Virtual hardware: VirtIO block/network/graphics support is retained for common QEMU/KVM guests.
+- Peripherals: CUPS/IPP printing, USB IPP devices, SANE scanner services and Avahi discovery are available in the base.
 
 Bash remains the system's baseline shell. Fish and Zsh are installed as available alternatives; the base setup does not silently change a user's login shell. Debian names the `bat` and `fd` executables `batcat` and `fdfind`; the rootfs build provides compatibility links at `/usr/local/bin/bat` and `/usr/local/bin/fd`. The `which` command is supplied by Debian's essential `debianutils` package, so the manifest records the real provider rather than a nonexistent standalone package.
 
@@ -63,7 +68,9 @@ The build image contains no shared/default human login account and does not embe
 
 ## Firmware policy
 
-The default amd64 image enables Debian `main`, `contrib`, `non-free`, and `non-free-firmware` and includes Intel and AMD CPU microcode, AMD/ATI graphics firmware, and selected Intel, Realtek, Qualcomm/Atheros, and MediaTek firmware packages. `cryptsetup-initramfs` supplies the initramfs hooks needed for LUKS-encrypted root/data layouts. This favors broad hardware support. Firmware remains Debian-provided and subject to each package's upstream redistribution terms; users must be able to review installed firmware packages and the release documentation must disclose the proprietary-firmware inclusion. A future installer should offer a firmware-restricted choice where practical.
+The default amd64 image enables Debian `main`, `contrib`, `non-free`, and `non-free-firmware`. Its firmware selection follows Debian's PC and server firmware coverage rather than a short vendor allow-list: Intel/AMD microcode; Intel, AMD, NVIDIA-open, ASPEED and Cirrus graphics/device firmware; SOF and Intel audio firmware; and firmware for Intel, Realtek, Qualcomm/Atheros, Broadcom, MediaTek, Marvell, legacy Wi-Fi, Ethernet and server adapters. The package list is explicit because the rootfs builder uses `--no-install-recommends`; this prevents an incomplete firmware meta-package install. `cryptsetup-initramfs` supplies the initramfs hooks needed for LUKS-encrypted root/data layouts.
+
+Firmware still has legal and technical limits: Debian cannot redistribute every vendor blob, and some devices require separately supplied firmware or proprietary drivers. Users can inspect the installed firmware package set. The installer must disclose the inclusion of non-free firmware and, where practical, offer a firmware-restricted installation choice.
 
 ## Build traceability and reproducibility
 
@@ -76,4 +83,6 @@ The build uses a dated immutable Debian snapshot for both debootstrap and APT pa
 - Aqua, Percent Init, Percent Update, and Percent Hardware Tools are planned components, not installable packages yet.
 - An empty Percent package manifest is expected and valid.
 - Package selection and static validation do not replace a clean rootfs build, package-resolution check, and boot tests on supported hardware.
-- Base includes the audio kernel/ALSA hardware path, but actual playback routing, Bluetooth audio and desktop permissions depend on the future `%Shell` PipeWire/WirePlumber and polkit-agent integration.
+- The Base targets broad upstream-supported amd64 hardware, not a guarantee for every device ever released. Physical-device validation is still required across representative Intel/AMD laptops, desktops, Wi-Fi chipsets, GPUs, cameras, audio DSPs, docks, printers, scanners and storage controllers.
+- A small number of vendor-specific devices may still need firmware that Debian cannot redistribute, proprietary vendor drivers or optional device-specific packages.
+- PipeWire/WirePlumber routing, Bluetooth audio UI, portals, graphical polkit agents and desktop power/network controls remain part of `%Shell`, while the kernel drivers, firmware and non-graphical hardware services are in Base.

@@ -14,7 +14,9 @@ CONFIG_FRAGMENT="${ROOT_DIR}/config/kernel-percent.config"
 EXPECTED_VERSION="${PERCENT_KERNEL_VERSION}.${PERCENT_KERNEL_PATCHLEVEL:-11}-percent1"
 
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "PERCENT_KERNEL_JOBS must be a positive integer." >&2; exit 2; }
-for cmd in git make gcc bc bison flex openssl pahole fakeroot dpkg-buildpackage dpkg-deb sha256sum; do
+HOST_ARCH="$(dpkg --print-architecture)"
+[[ "$HOST_ARCH" == "amd64" ]] || { echo "Percent kernel builds currently require an amd64 build host (found: $HOST_ARCH)." >&2; exit 1; }
+for cmd in git make gcc bc bison flex openssl pahole fakeroot dpkg dpkg-buildpackage dpkg-deb sha256sum; do
   command -v "$cmd" >/dev/null || { echo "Missing build dependency: $cmd" >&2; exit 1; }
 done
 

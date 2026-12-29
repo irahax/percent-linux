@@ -13,7 +13,7 @@ Percent's standard kernel profile targets the upstream Linux **7.3 LTS stable** 
 
 The build starts from upstream `x86_64_defconfig` and merges `config/kernel-percent.config`.
 
-The profile explicitly keeps Btrfs and Ext4 built into the kernel so either can serve as a root filesystem without depending on an early module load. XFS and VFAT remain modules. Common SATA/AHCI, SCSI disk, NVMe, USB host/storage, Intel i915 and AMD/ATI Radeon graphics support are requested as modules. ACPI, CPU frequency scaling, CPU idle, thermal management, firmware loading, EFI stub, initramfs, and devtmpfs are required.
+The profile explicitly keeps Btrfs and Ext4 built into the kernel so either can serve as a root filesystem without depending on an early module load. XFS and VFAT remain modules. Common SATA/AHCI, SCSI disk, NVMe, USB host/storage, Intel i915 and AMD/ATI Radeon graphics support are requested as modules. ACPI, CPU frequency scaling, CPU idle, thermal management, firmware loading, EFI stub, initramfs, and devtmpfs are required. The x86-64 architecture uses a fixed 4 KiB base page size; its Kconfig does not expose `CONFIG_PAGE_SIZE_4KB` as a selectable option. The validator instead requires the Btrfs `CONFIG_PAGE_SIZE_LESS_THAN_256KB` guard, and the QEMU initramfs test confirms the running kernel reports 4 KiB pages.
 
 PSI and memory cgroups provide resource-pressure visibility and resource accounting. ZRAM/ZSMALLOC are modules only: the kernel makes the capability available, but this build does not enable a ZRAM swap policy automatically. The userspace memory policy must be decided and tested separately.
 
@@ -32,14 +32,14 @@ Set `PERCENT_KERNEL_JOBS` to a positive integer to control build parallelism. Th
 The builder:
 1. Fetches the selected upstream stable tag and checks that the checked-out commit matches the tag.
 2. Starts from `x86_64_defconfig`, merges the Percent fragment, and runs `olddefconfig`.
-3. Rejects a configuration if required boot, filesystem, power, storage, graphics, or module options were dropped.
+3. Rejects a configuration if required boot, filesystem, page-size guard, power, storage, graphics, or module options were dropped.
 4. Builds Debian kernel packages with a stable local version suffix.
 5. Extracts and checks the image package, modules, and embedded kernel configuration.
 6. Writes package checksums and build provenance, including the upstream commit and configuration-fragment hash.
 
 ## Automated validation
 
-The GitHub Actions workflow runs the configuration unit tests, builds the Debian packages, validates package contents, and boots the resulting kernel in QEMU with a minimal initramfs. The QEMU check confirms that the kernel can initialize and reach userspace; it is not a substitute for testing real storage, Wi-Fi, graphics, suspend/resume, or installation on physical devices.
+The GitHub Actions workflow runs the configuration unit tests, builds the Debian packages, validates package contents, and boots the resulting kernel in QEMU with a minimal initramfs. It also checks the guest's reported base page size. The QEMU check confirms that the kernel can initialize and reach userspace; it is not a substitute for testing real storage, Wi-Fi, graphics, suspend/resume, or installation on physical devices.
 
 Useful local checks:
 

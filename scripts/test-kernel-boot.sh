@@ -35,12 +35,29 @@ cat > "$tmp/initramfs/init" <<'EOF'
 #!/bin/sh
 /bin/busybox mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 /bin/busybox mount -t proc proc /proc 2>/dev/null || true
+
+# x86-64 has a fixed 4 KiB base page size. Verify it from the running guest
+# instead of requiring a Kconfig symbol that x86-64 does not expose.
+page_size=""
+while read -r key value unit rest; do
+  if [ "$key" = "KernelPageSize:" ]; then
+    page_size="$value $unit"
+    break
+  fi
+done < /proc/self/smaps
+
+if [ "$page_size" != "4 kB" ]; then
+  echo "PERCENT_KERNEL_PAGE_SIZE_ERROR:$page_size" > /dev/console
+  exit 1
+fi
+
+echo PERCENT_KERNEL_PAGE_SIZE_4KB_OK > /dev/console
 echo PERCENT_KERNEL_BOOT_OK > /dev/console
 /bin/busybox poweroff -f
 EOF
 chmod 0755 "$tmp/initramfs/init"
-sudo mknod -m 600 "$tmp/initramfs/dev/console" c 5 1
-sudo mknod -m 666 "$tmp/initramfs/dev/null" c 1 3
+mknod -m 600 "$tmp/initramfs/dev/console" c 5 1
+mknod -m 666 "$tmp/initramfs/dev/null" c 1 3
 (
   cd "$tmp/initramfs"
   find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 > "$tmp/initramfs.cpio.gz"
@@ -57,8 +74,12 @@ status=$?
 set -e
 
 cat "$tmp/boot.log"
+grep -q 'PERCENT_KERNEL_PAGE_SIZE_4KB_OK' "$tmp/boot.log" || {
+  echo "Kernel did not report a 4 KiB base page size (qemu exit: $status)." >&2
+  exit 1
+}
 grep -q 'PERCENT_KERNEL_BOOT_OK' "$tmp/boot.log" || {
   echo "Kernel did not reach the initramfs success marker (qemu exit: $status)." >&2
   exit 1
 }
-echo "Percent kernel QEMU initramfs boot smoke test passed."
+echo "Percent kernel QEMU boot and 4 KiB page-size smoke tests passed."

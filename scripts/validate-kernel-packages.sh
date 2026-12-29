@@ -35,6 +35,7 @@ find "$module_dir" -type f -name '*.ko*' -print -quit | grep -q . || { echo "No 
 config_file="$(find "$tmp/root/boot" -maxdepth 1 -type f -name 'config-*' -print -quit)"
 [[ -n "$config_file" ]] || { echo "Installed kernel config is missing from package." >&2; exit 1; }
 grep -qx 'CONFIG_BTRFS_FS=y' "$config_file"
+grep -qx 'CONFIG_PAGE_SIZE_LESS_THAN_256KB=y' "$config_file"
 grep -qx 'CONFIG_EXT4_FS=y' "$config_file"
 grep -qx 'CONFIG_PSI=y' "$config_file"
 grep -qx 'CONFIG_ZRAM=m' "$config_file"

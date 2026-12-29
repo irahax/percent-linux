@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 VALIDATOR="$ROOT_DIR/scripts/validate-kernel-config.sh"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+BASE_CONFIG="$TMP_DIR/base.config"
 CONFIG="$TMP_DIR/.config"
-cat > "$CONFIG" <<'EOF'
+
+cat > "$BASE_CONFIG" <<'EOF'
 CONFIG_64BIT=y
 CONFIG_X86_64=y
 CONFIG_MODULES=y
+CONFIG_PAGE_SIZE_LESS_THAN_256KB=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
@@ -40,15 +44,41 @@ CONFIG_DRM=m
 CONFIG_DRM_I915=m
 CONFIG_DRM_RADEON=m
 EOF
-echo "Test 1/4: accept a complete generic profile"
+
+echo "Test 1/5: accept a complete generic x86-64 profile"
+cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
-echo "Test 2/4: reject a missing boot-critical filesystem"
+
+echo "Test 2/5: reject a missing boot-critical filesystem"
+cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_BTRFS_FS=y/d' "$CONFIG"
-if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then echo "Missing Btrfs was accepted." >&2; exit 1; fi
-echo "Test 3/4: reject a missing hardware module"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing Btrfs was accepted." >&2
+  exit 1
+fi
+
+echo "Test 3/5: reject a missing Btrfs page-size guard"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_PAGE_SIZE_LESS_THAN_256KB=y/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing Btrfs page-size guard was accepted." >&2
+  exit 1
+fi
+
+echo "Test 4/5: reject a missing storage-controller module"
+cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SATA_AHCI=m/d' "$CONFIG"
-if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then echo "Missing AHCI support was accepted." >&2; exit 1; fi
-echo "Test 4/4: reject unexpected built-in ZRAM"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing AHCI support was accepted." >&2
+  exit 1
+fi
+
+echo "Test 5/5: reject unexpected built-in ZRAM"
+cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/CONFIG_ZRAM=m/CONFIG_ZRAM=y/' "$CONFIG"
-if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then echo "Unexpected built-in ZRAM was accepted." >&2; exit 1; fi
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Unexpected built-in ZRAM was accepted." >&2
+  exit 1
+fi
+
 echo "All kernel configuration tests passed."

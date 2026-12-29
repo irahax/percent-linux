@@ -11,7 +11,12 @@ required=(
   CONFIG_BLK_DEV_INITRD=y CONFIG_DEVTMPFS=y CONFIG_DEVTMPFS_MOUNT=y
   CONFIG_FW_LOADER=y CONFIG_BTRFS_FS=y CONFIG_EXT4_FS=y CONFIG_EFI_STUB=y
   CONFIG_PSI=y CONFIG_CGROUPS=y CONFIG_MEMCG=y
-  CONFIG_ACPI=y CONFIG_CPU_FREQ=y CONFIG_CPU_IDLE=y CONFIG_THERMAL=y
+  CONFIG_ACPI=y CONFIG_ACPI_AC=y CONFIG_ACPI_BATTERY=y CONFIG_ACPI_BUTTON=y
+  CONFIG_CPU_FREQ=y CONFIG_CPU_IDLE=y CONFIG_THERMAL=y
+  CONFIG_SECURITY=y CONFIG_SECURITY_APPARMOR=y CONFIG_DEFAULT_SECURITY_APPARMOR=y
+  CONFIG_SECURITY_DMESG_RESTRICT=y
+  CONFIG_BT=y CONFIG_BT_BREDR=y CONFIG_BT_LE=y CONFIG_BT_HCIBTUSB=y
+  CONFIG_SOUND=y CONFIG_SND=m
   CONFIG_ATA=y CONFIG_SCSI=y CONFIG_USB=y
   CONFIG_SERIAL_8250=y CONFIG_SERIAL_8250_CONSOLE=y
   CONFIG_ZRAM=m CONFIG_ZSMALLOC=m
@@ -25,6 +30,50 @@ for option in "${required[@]}"; do
     exit 1
   }
 done
+
+grep -Eq '^CONFIG_LSM="[^"]*apparmor[^"]*"
+grep -qx '# CONFIG_LOCALVERSION_AUTO is not set' "$CONFIG_FILE" || {
+  echo "Automatic SCM local-version suffixes must be disabled." >&2
+  exit 1
+}
+
+# x86-64 fixes the base page size in architecture headers rather than
+# exposing CONFIG_PAGE_SIZE_4KB as a selectable Kconfig option.
+grep -qx 'CONFIG_PAGE_SIZE_LESS_THAN_256KB=y' "$CONFIG_FILE" || {
+  echo "Btrfs page-size guard is not enabled in the generated kernel config." >&2
+  exit 1
+}
+
+modules=(
+  CONFIG_SATA_AHCI=m CONFIG_BLK_DEV_SD=m CONFIG_NVME_CORE=m
+  CONFIG_BLK_DEV_NVME=m CONFIG_USB_XHCI_HCD=m CONFIG_USB_STORAGE=m
+  CONFIG_DRM=m CONFIG_DRM_I915=m CONFIG_DRM_RADEON=m
+  CONFIG_DRM_AMDGPU=m CONFIG_DRM_NOUVEAU=m
+  CONFIG_IWLWIFI=m CONFIG_IWLMVM=m
+  CONFIG_ATH9K=m CONFIG_ATH9K_PCI=m CONFIG_ATH9K_HTC=m
+  CONFIG_ATH10K=m CONFIG_ATH10K_PCI=m CONFIG_ATH10K_USB=m
+  CONFIG_ATH11K=m CONFIG_ATH11K_PCI=m
+  CONFIG_RTW88_8822BE=m CONFIG_RTW88_8822CE=m CONFIG_RTW88_8821CE=m
+  CONFIG_RTW88_8822BU=m
+  CONFIG_RTW89_8851BE=m CONFIG_RTW89_8852BE=m CONFIG_RTW89_8852CE=m
+  CONFIG_MT7921E=m CONFIG_MT7921U=m CONFIG_MT7925E=m CONFIG_MT7925U=m
+  CONFIG_BT_HCIUART=m CONFIG_BT_INTEL_PCIE=m CONFIG_BT_ATH3K=m
+  CONFIG_SND_HDA_INTEL=m CONFIG_SND_HDA_ACPI=m CONFIG_SND_HDA_GENERIC=m
+  CONFIG_SND_HDA_CODEC_REALTEK=m CONFIG_SND_HDA_CODEC_HDMI=m CONFIG_SND_USB_AUDIO=m
+  CONFIG_E1000E=m CONFIG_IGC=m CONFIG_R8169=m
+)
+for option in "${modules[@]}"; do
+  grep -qx "$option" "$CONFIG_FILE" || {
+    echo "Required hardware module missing or wrong: $option" >&2
+    exit 1
+  }
+done
+
+echo "Percent generic amd64 kernel configuration is valid."
+ "$CONFIG_FILE" || {
+  echo "AppArmor is missing from the enabled LSM order." >&2
+  exit 1
+}
 
 grep -qx '# CONFIG_LOCALVERSION_AUTO is not set' "$CONFIG_FILE" || {
   echo "Automatic SCM local-version suffixes must be disabled." >&2

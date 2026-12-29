@@ -24,9 +24,23 @@ CONFIG_PSI=y
 CONFIG_CGROUPS=y
 CONFIG_MEMCG=y
 CONFIG_ACPI=y
+CONFIG_ACPI_AC=y
+CONFIG_ACPI_BATTERY=y
+CONFIG_ACPI_BUTTON=y
 CONFIG_CPU_FREQ=y
 CONFIG_CPU_IDLE=y
 CONFIG_THERMAL=y
+CONFIG_SECURITY=y
+CONFIG_SECURITY_APPARMOR=y
+CONFIG_DEFAULT_SECURITY_APPARMOR=y
+CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,apparmor,selinux,smack,tomoyo,ipe,bpf"
+CONFIG_SECURITY_DMESG_RESTRICT=y
+CONFIG_BT=y
+CONFIG_BT_BREDR=y
+CONFIG_BT_LE=y
+CONFIG_BT_HCIBTUSB=y
+CONFIG_SOUND=y
+CONFIG_SND=m
 CONFIG_ATA=y
 CONFIG_SCSI=y
 CONFIG_USB=y
@@ -74,16 +88,25 @@ CONFIG_MT7921E=m
 CONFIG_MT7921U=m
 CONFIG_MT7925E=m
 CONFIG_MT7925U=m
+CONFIG_BT_HCIUART=m
+CONFIG_BT_INTEL_PCIE=m
+CONFIG_BT_ATH3K=m
+CONFIG_SND_HDA_INTEL=m
+CONFIG_SND_HDA_ACPI=m
+CONFIG_SND_HDA_GENERIC=m
+CONFIG_SND_HDA_CODEC_REALTEK=m
+CONFIG_SND_HDA_CODEC_HDMI=m
+CONFIG_SND_USB_AUDIO=m
 CONFIG_E1000E=m
 CONFIG_IGC=m
 CONFIG_R8169=m
 EOF
 
-echo "Test 1/8: accept a complete generic amd64 profile"
+echo "Test 1/11: accept a complete generic amd64 profile"
 cp "$BASE_CONFIG" "$CONFIG"
 bash "$VALIDATOR" "$CONFIG"
 
-echo "Test 2/8: reject a missing boot-critical filesystem"
+echo "Test 2/11: reject a missing boot-critical filesystem"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_BTRFS_FS=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -91,7 +114,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 3/8: reject a missing Btrfs page-size guard"
+echo "Test 3/11: reject a missing Btrfs page-size guard"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_PAGE_SIZE_LESS_THAN_256KB=y/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -99,7 +122,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 4/8: reject missing Wi-Fi stack support"
+echo "Test 4/11: reject missing Wi-Fi stack support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_CFG80211=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -107,7 +130,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 5/8: reject missing AMD GPU support"
+echo "Test 5/11: reject missing AMD GPU support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_DRM_AMDGPU=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -115,7 +138,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 6/8: reject missing dm-crypt support"
+echo "Test 6/11: reject missing dm-crypt support"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_DM_CRYPT=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -123,7 +146,7 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 7/8: reject a missing storage-controller module"
+echo "Test 7/11: reject a missing storage-controller module"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i '/CONFIG_SATA_AHCI=m/d' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
@@ -131,11 +154,35 @@ if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Test 8/8: reject unexpected built-in ZRAM"
+echo "Test 8/11: reject unexpected built-in ZRAM"
 cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/CONFIG_ZRAM=m/CONFIG_ZRAM=y/' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   echo "Unexpected built-in ZRAM was accepted." >&2
+  exit 1
+fi
+
+echo "Test 9/11: reject a kernel without AppArmor"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_SECURITY_APPARMOR=y/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing AppArmor support was accepted." >&2
+  exit 1
+fi
+
+echo "Test 10/11: reject a kernel without Bluetooth USB support"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_BT_HCIBTUSB=y/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing Bluetooth USB support was accepted." >&2
+  exit 1
+fi
+
+echo "Test 11/11: reject a kernel without HDA audio support"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/CONFIG_SND_HDA_INTEL=m/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing HDA audio support was accepted." >&2
   exit 1
 fi
 

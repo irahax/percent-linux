@@ -72,8 +72,10 @@ zip
 # Init, device management and service supervision
 systemd
 systemd-sysv
+libpam-systemd
 systemd-resolved
 systemd-timesyncd
+systemd-zram-generator
 udev
 kmod
 dbus
@@ -94,6 +96,7 @@ grub-common
 grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
+efibootmgr
 
 # Networking and diagnostics
 iproute2
@@ -108,6 +111,19 @@ traceroute
 wpasupplicant
 wireless-regdb
 openssh-client
+
+# Security and hardware-facing system services
+apparmor
+apparmor-utils
+bluez
+polkitd
+udisks2
+upower
+
+# Console keyboard and non-desktop audio diagnostics
+console-setup
+keyboard-configuration
+alsa-utils
 
 # Hardware and system diagnostics
 pciutils

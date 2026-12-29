@@ -27,7 +27,7 @@ make kernel
 
 The build fetches the pinned upstream stable tag, applies Percent's generic amd64 hardware profile, and verifies that the kernel release is exactly `7.3.11-percent` before packaging. The Debian package version is `7.3.11-percent1`; the kernel's own release string has only one `-percent` suffix. The package profile includes common Intel, AMD/ATI, NVIDIA open-source graphics, Intel/Atheros/Realtek/MediaTek Wi-Fi, wired Ethernet, Btrfs/Ext4, and dm-crypt modules. GitHub Actions performs the same build through `.github/workflows/kernel.yml` and uploads the packages as an artifact.
 
-The build profile is an initial generic amd64 baseline, not a fully hardware-tuned configuration. Review the generated packages and test installation, initramfs generation, and boot in a disposable virtual machine before integrating them into the rootfs. The rootfs builder intentionally continues using Debian's kernel until those checks pass.
+The build profile is an initial generic amd64 baseline, not a fully hardware-tuned configuration. It includes AppArmor as the selected LSM, common Bluetooth transports, ALSA HDA/USB audio modules, ACPI battery/button support, Wi-Fi, graphics, Btrfs/Ext4, and dm-crypt. Review the generated packages and test installation, initramfs generation, and boot in a disposable virtual machine before integrating them into the rootfs. The rootfs builder intentionally continues using Debian's kernel until those checks pass.
 
 ## Safety boundary
 

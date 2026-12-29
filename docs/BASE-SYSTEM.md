@@ -14,11 +14,16 @@ The Base System is the smallest coherent operating-system foundation from which 
 - Everyday administration: Git, Lazygit, jq, rsync, file inspection, directory trees, archive tools and a terminal calculator.
 - Monitoring and diagnostics: btop, Fastfetch, ncdu, lsof, strace, lshw, dmidecode, lm-sensors, smartmontools and ACPI tools.
 - Network troubleshooting: DNS utilities, tracepath, traceroute, ethtool, iw and rfkill.
-- Storage support: ext filesystems, Btrfs, exFAT, NTFS, XFS, LVM and LUKS encryption tools.
+- Storage support: ext filesystems, Btrfs, exFAT, NTFS, XFS, LVM, LUKS encryption and UDisks2.
+- Security and sessions: AppArmor with its kernel LSM enabled, profile-loading service and administration tools; `libpam-systemd` connects login sessions to systemd-logind.
+- Hardware services: BlueZ for Bluetooth, UPower for battery/power information, and Polkit with UDisks2 for privileged storage operations.
+- Console and sound hardware: console keyboard/font configuration plus ALSA diagnostics for HDA and USB audio devices.
 
 Bash remains the system's baseline shell. Fish and Zsh are installed as available alternatives; the base setup does not silently change a user's login shell. Debian names the `bat` and `fd` executables `batcat` and `fdfind`; the rootfs build provides compatibility links at `/usr/local/bin/bat` and `/usr/local/bin/fd`. The `which` command is supplied by Debian's essential `debianutils` package, so the manifest records the real provider rather than a nonexistent standalone package.
 
-Desktop-only stacks, compositor-specific helpers, games, screen recording, virtual-machine suites, development toolchains and shell-specific utilities are deliberately not part of this general base set. They belong in separate desktop or optional profiles when Percent has a tested profile mechanism.
+The base also includes `systemd-zram-generator` for compressed RAM swap and enables the periodic `fstrim.timer` where the storage device supports discard. These provide system-level memory and storage maintenance without binding the image to a desktop.
+
+The Base System deliberately stops before the graphical session: PipeWire, WirePlumber, PulseAudio compatibility, desktop portals, Bluetooth tray/UI tools, polkit authentication agents, file managers, compositor helpers, games, screen recording and development toolchains belong in `%Shell` or optional profiles. `alsa-utils` is a diagnostic layer, not a complete audio server.
 
 ### Percent-owned layer
 
@@ -36,7 +41,7 @@ The rootfs builder:
 4. adds Debian command-name compatibility links, installs the first-boot setup service, and applies Percent release identity and initial system configuration;
 5. replaces temporary snapshot sources with the normal live Debian Trixie sources before finalizing the installed rootfs;
 6. records package counts, the kernel fallback, snapshot/source/manifest/release hashes, an exact sorted dpkg package lock, and an SPDX 2.3 package-level SBOM;
-7. leaves `/etc/machine-id` empty and enables first-boot, network, resolver, and time services without starting them inside the build chroot.
+7. leaves `/etc/machine-id` empty and enables first-boot, network, resolver, time, AppArmor, Bluetooth and periodic TRIM services without starting them inside the build chroot.
 
 Run:
 
@@ -71,3 +76,4 @@ The build uses a dated immutable Debian snapshot for both debootstrap and APT pa
 - Aqua, Percent Init, Percent Update, and Percent Hardware Tools are planned components, not installable packages yet.
 - An empty Percent package manifest is expected and valid.
 - Package selection and static validation do not replace a clean rootfs build, package-resolution check, and boot tests on supported hardware.
+- Base includes the audio kernel/ALSA hardware path, but actual playback routing, Bluetooth audio and desktop permissions depend on the future `%Shell` PipeWire/WirePlumber and polkit-agent integration.

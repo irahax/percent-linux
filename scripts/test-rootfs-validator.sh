@@ -18,6 +18,8 @@ mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
+  "$ROOTFS/etc/systemd/system/sysinit.target.wants" \
+  "$ROOTFS/etc/systemd/system/timers.target.wants" \
   "$ROOTFS/etc/systemd/system/getty@tty1.service.d" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/usr/lib/percent" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
@@ -43,7 +45,7 @@ GRUB_DEFAULT=0
 GRUB_TIMEOUT=5
 GRUB_TIMEOUT_STYLE=menu
 GRUB_DISTRIBUTOR="Percent Linux"
-GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet apparmor=1 security=apparmor"
 GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=true
 EOF
@@ -102,6 +104,9 @@ ln -s /etc/systemd/system/percent-firstboot.service "$ROOTFS/etc/systemd/system/
 ln -s /lib/systemd/system/NetworkManager.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 ln -s /lib/systemd/system/systemd-timesyncd.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service"
 ln -s /lib/systemd/system/systemd-resolved.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/systemd-resolved.service"
+ln -s /lib/systemd/system/apparmor.service "$ROOTFS/etc/systemd/system/sysinit.target.wants/apparmor.service"
+ln -s /lib/systemd/system/bluetooth.service "$ROOTFS/etc/systemd/system/multi-user.target.wants/bluetooth.service"
+ln -s /lib/systemd/system/fstrim.timer "$ROOTFS/etc/systemd/system/timers.target.wants/fstrim.timer"
 ln -s /lib/systemd/systemd "$ROOTFS/sbin/init"
 ln -s /usr/bin/batcat "$ROOTFS/usr/local/bin/bat"
 ln -s /usr/bin/fdfind "$ROOTFS/usr/local/bin/fd"
@@ -115,6 +120,7 @@ printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/lsinitramfs"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/locale"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/resolvectl"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/bin/which"
+printf '#!/bin/sh\n' > "$ROOTFS/usr/sbin/aa-status"
 printf '#!/bin/sh\n' > "$ROOTFS/usr/lib/systemd/systemd"
 printf 'test-keyring\n' > "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
 printf 'test-ca-bundle\n' > "$ROOTFS/etc/ssl/certs/ca-certificates.crt"
@@ -144,10 +150,10 @@ EOF
   : > "$ROOTFS/var/lib/dpkg/info/$package.md5sums"
 done
 
-echo "Test 1/9: valid rootfs fixture must pass"
+echo "Test 1/11: valid rootfs fixture must pass"
 bash "$VALIDATOR" "$ROOTFS"
 
-echo "Test 2/9: broken resolver link must fail"
+echo "Test 2/11: broken resolver link must fail"
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$ROOTFS/etc/resolv.conf"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
@@ -157,14 +163,14 @@ fi
 rm "$ROOTFS/etc/resolv.conf"
 ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
-echo "Test 3/9: missing initramfs must fail"
+echo "Test 3/11: missing initramfs must fail"
 rm "$ROOTFS/boot/initrd.img-6.12.0-test"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a kernel without its initramfs." >&2
   exit 1
 fi
 
-echo "Test 4/9: missing required package must fail"
+echo "Test 4/11: missing required package must fail"
 cp "$ROOTFS/var/lib/dpkg/status" "$TMP_DIR/status.backup"
 sed -i '/^Package: linux-image-amd64$/,/^$/d' "$ROOTFS/var/lib/dpkg/status"
 rm -f "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list" "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
@@ -177,7 +183,7 @@ mv "$TMP_DIR/status.backup" "$ROOTFS/var/lib/dpkg/status"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.list"
 : > "$ROOTFS/var/lib/dpkg/info/linux-image-amd64.md5sums"
 
-echo "Test 5/9: missing Debian archive keyring must fail"
+echo "Test 5/11: missing Debian archive keyring must fail"
 mv "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg" "$TMP_DIR/keyring.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without the Debian archive keyring." >&2
@@ -185,7 +191,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/keyring.backup" "$ROOTFS/usr/share/keyrings/debian-archive-keyring.gpg"
 
-echo "Test 6/9: missing CA bundle must fail"
+echo "Test 6/11: missing CA bundle must fail"
 mv "$ROOTFS/etc/ssl/certs/ca-certificates.crt" "$TMP_DIR/ca.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without its CA bundle." >&2
@@ -193,7 +199,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/ca.backup" "$ROOTFS/etc/ssl/certs/ca-certificates.crt"
 
-echo "Test 7/9: missing NetworkManager DNS integration must fail"
+echo "Test 7/11: missing NetworkManager DNS integration must fail"
 mv "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" "$TMP_DIR/dns.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted missing NetworkManager DNS integration." >&2
@@ -201,7 +207,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/dns.backup" "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf"
 
-echo "Test 8/9: duplicate APT source must fail"
+echo "Test 8/11: duplicate APT source must fail"
 cp "$ROOTFS/etc/apt/sources.list.d/percent.sources" "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted duplicate APT sources." >&2
@@ -209,7 +215,7 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 
-echo "Test 9/10: missing tty1 first-boot gate must fail"
+echo "Test 9/11: missing tty1 first-boot gate must fail"
 mv "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" "$TMP_DIR/getty-firstboot.backup"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a tty1 getty without a first-boot gate." >&2
@@ -217,11 +223,20 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 mv "$TMP_DIR/getty-firstboot.backup" "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
 
-echo "Test 10/10: missing UEFI GRUB modules must fail"
+echo "Test 10/11: missing UEFI GRUB modules must fail"
 rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2
   exit 1
 fi
+
+echo "Test 11/11: missing AppArmor boot arguments must fail"
+cp "$ROOTFS/etc/default/grub" "$TMP_DIR/grub.backup"
+sed -i 's/ apparmor=1 security=apparmor//' "$ROOTFS/etc/default/grub"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted GRUB without the AppArmor boot policy." >&2
+  exit 1
+fi
+mv "$TMP_DIR/grub.backup" "$ROOTFS/etc/default/grub"
 
 echo "All rootfs validator tests passed."

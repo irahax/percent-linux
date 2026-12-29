@@ -209,6 +209,9 @@ systemctl --root="$TARGET" enable percent-firstboot.service
 systemctl --root="$TARGET" enable NetworkManager.service
 systemctl --root="$TARGET" enable systemd-timesyncd.service
 systemctl --root="$TARGET" enable systemd-resolved.service
+systemctl --root="$TARGET" enable apparmor.service
+systemctl --root="$TARGET" enable bluetooth.service
+systemctl --root="$TARGET" enable fstrim.timer
 ln -snf /run/systemd/resolve/stub-resolv.conf "$TARGET/etc/resolv.conf"
 
 dpkg-query --admindir="$TARGET/var/lib/dpkg" -W -f='${db:Status-Status}\n' apt |

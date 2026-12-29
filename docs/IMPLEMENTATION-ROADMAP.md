@@ -13,6 +13,7 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Kernel build script rejects missing baseline config options and removes stale package artifacts before building.
 - [x] Kernel artifacts include checksums and build provenance metadata.
 - [x] Rootfs validation script.
+- [ ] Extend the Base System with AppArmor enforcement, PAM/logind session integration, Bluetooth, removable-storage authorization, power reporting, console keyboard support, ALSA hardware diagnostics, zram swap and periodic TRIM; validate a clean build and boot before marking this baseline complete.
 - [x] Initial upstream kernel build script and CI workflow.
 - [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
 - [x] Reproducible, successful RootFS build and artifact validation on CI (GitHub Actions run 52294298934 passed on 2026-12-28).
@@ -33,7 +34,7 @@ Priority: critical.
 - [x] Persist a first-boot pending-account journal and test recovery after an interrupted/power-loss-style setup.
 - [x] Gate tty1 getty on first-boot completion so a login prompt cannot race the setup service.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
-- [x] Keep desktop applications out of the minimal base manifest; the base manifest contains system and terminal utilities only.
+- [x] Keep graphical desktop applications and session-only helpers out of the base manifest; include system services and non-graphical hardware foundations needed by the OS.
 - [x] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
 
 Exit criteria: **met for the RootFS bootstrap milestone** by GitHub Actions run 52294298934 on 2026-12-28. The successful run built the snapshot-pinned RootFS, passed validation and first-boot/cleanup tests, and verified the package lock, SPDX SBOM, provenance, and artifact checksum. This certifies the reproducible RootFS artifact only; it is not a bootable ISO, installer, or proof of physical-hardware boot.

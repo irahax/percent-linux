@@ -12,6 +12,7 @@ cat > "$BASE_CONFIG" <<'EOF'
 CONFIG_64BIT=y
 CONFIG_X86_64=y
 CONFIG_MODULES=y
+CONFIG_PAGE_SIZE_4KB=y
 CONFIG_PAGE_SIZE_LESS_THAN_256KB=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_DEVTMPFS=y
@@ -280,6 +281,14 @@ cp "$BASE_CONFIG" "$CONFIG"
 sed -i 's/^CONFIG_ATH9K_PCI=y$/CONFIG_ATH9K_PCI=m/' "$CONFIG"
 if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
   echo "Invalid tristate value for ATH9K_PCI was accepted." >&2
+  exit 1
+fi
+
+echo "Test 19/19: reject missing explicit x86 4 KiB page-size selection"
+cp "$BASE_CONFIG" "$CONFIG"
+sed -i '/^CONFIG_PAGE_SIZE_4KB=y$/d' "$CONFIG"
+if bash "$VALIDATOR" "$CONFIG" >/dev/null 2>&1; then
+  echo "Missing x86 4 KiB page-size selection was accepted." >&2
   exit 1
 fi
 

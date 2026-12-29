@@ -23,6 +23,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Check shell syntax and test fixtures
         run: make check
+      - name: Test system generations on a Btrfs loop device
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends btrfs-progs grub-common
+          sudo bash scripts/test-generations.sh
       - name: Check required project files
         run: |
           test -s config/release.conf

@@ -66,4 +66,6 @@ Aqua manages per-application version selection. System generations manage the op
 
 ## Current implementation status
 
-This is an architectural target, not a claim of existing functionality. The current bootstrap milestone does not yet provide transactional system updates, bootable generations, automatic rollback, a generation-aware boot menu, or space-aware garbage collection. These must be implemented and tested before being advertised as available.
+A first slice exists: `percent-generation` (snapshot, list, pin, mark-good, rollback, prune), a snapshot before dpkg runs, and GRUB recovery entries. It requires root in subvolume `@` and user data in `@home`, which the installer must create; `/var/log` and caches should also be separate subvolumes. It has been tested on a loop device only, not booted. After booting a recovery entry, run `percent-generation rollback ID` to make it permanent.
+
+The rest of this document is an architectural target. The current bootstrap milestone does not yet provide transactional system updates, bootable generations, automatic rollback, a generation-aware boot menu, or space-aware garbage collection. These must be implemented and tested before being advertised as available.

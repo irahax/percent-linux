@@ -1,0 +1,3 @@
+// Snapshot the system before dpkg changes it. Does nothing without the Percent
+// Btrfs layout. A failed snapshot stops the transaction.
+DPkg::Pre-Invoke { "if [ -x /usr/sbin/percent-generation ]; then /usr/sbin/percent-generation create --reason 'before package change' --if-supported >/dev/null; fi"; };

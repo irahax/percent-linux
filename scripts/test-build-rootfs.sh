@@ -39,7 +39,7 @@ for argument in "$@"; do
   target="$argument"
 done
 target="$previous"
-mkdir -p "$target"/{dev,proc,sys,run}
+mkdir -p "$target"/{dev,proc,sys,run,usr/sbin}
 printf '%s\n' 'partial-bootstrap-data' > "$target/partial-state"
 case "${MOCK_DEBOOTSTRAP_MODE:-fail}" in
   interrupt)

@@ -18,6 +18,7 @@ mkdir -p \
   "$ROOTFS/etc/apt/sources.list.d" \
   "$ROOTFS/etc/default" "$ROOTFS/etc/NetworkManager/conf.d" \
   "$ROOTFS/etc/systemd/system/multi-user.target.wants" \
+  "$ROOTFS/etc/systemd/system/getty@tty1.service.d" \
   "$ROOTFS/usr/sbin" "$ROOTFS/usr/bin" "$ROOTFS/usr/local/bin" "$ROOTFS/usr/lib/systemd" "$ROOTFS/usr/lib/percent" "$ROOTFS/bin" "$ROOTFS/sbin" \
   "$ROOTFS/var/lib/dpkg/info" "$ROOTFS/var/lib/dbus" "$ROOTFS/var/lib/apt/lists" \
   "$ROOTFS/boot" \
@@ -83,12 +84,17 @@ ln -s /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 ln -s /lib/systemd/system/multi-user.target "$ROOTFS/etc/systemd/system/default.target"
 cat > "$ROOTFS/etc/systemd/system/percent-firstboot.service" <<'EOF'
 [Unit]
-Before=getty.target
+Before=getty.target getty@tty1.service
 [Service]
 ExecStart=/usr/lib/percent/firstboot-setup
 TTYPath=/dev/console
 [Install]
 WantedBy=multi-user.target
+EOF
+cat > "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" <<'EOF'
+[Unit]
+After=percent-firstboot.service
+ConditionPathExists=/var/lib/percent/firstboot-complete
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$ROOTFS/usr/lib/percent/firstboot-setup"
 chmod 0755 "$ROOTFS/usr/lib/percent/firstboot-setup"
@@ -203,7 +209,15 @@ if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
 fi
 rm "$ROOTFS/etc/apt/sources.list.d/duplicate.sources"
 
-echo "Test 9/9: missing UEFI GRUB modules must fail"
+echo "Test 9/10: missing tty1 first-boot gate must fail"
+mv "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" "$TMP_DIR/getty-firstboot.backup"
+if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
+  echo "Validator accepted a tty1 getty without a first-boot gate." >&2
+  exit 1
+fi
+mv "$TMP_DIR/getty-firstboot.backup" "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
+
+echo "Test 10/10: missing UEFI GRUB modules must fail"
 rm "$ROOTFS/usr/lib/grub/x86_64-efi/core.mod"
 if bash "$VALIDATOR" "$ROOTFS" >/dev/null 2>&1; then
   echo "Validator accepted a rootfs without UEFI GRUB modules." >&2

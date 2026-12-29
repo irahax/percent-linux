@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 ROOTFS="${1:-build/rootfs}"
 [[ -d "$ROOTFS" ]] || { echo "Rootfs not found: $ROOTFS" >&2; exit 2; }
-ROOTFS="$(cd -- "$ROOTFS" && pwd)"
+ROOTFS="$(cd -- "$ROOTFS" && pwd -P)"
 
 for command_name in dpkg-query dpkg find readlink python3 cmp awk; do
   command -v "$command_name" >/dev/null || {
@@ -29,7 +29,7 @@ require_link() {
 }
 
 required_paths=(
-  etc/os-release etc/percent-release etc/default/grub
+  etc/os-release etc/os-release.debian etc/percent-release etc/default/grub
   etc/NetworkManager/conf.d/10-percent-dns.conf
   etc/passwd etc/group etc/shadow
   usr/share/keyrings/debian-archive-keyring.gpg etc/ssl/certs/ca-certificates.crt
@@ -39,7 +39,7 @@ required_paths=(
   etc/machine-id etc/locale.gen etc/default/locale etc/timezone
   etc/localtime etc/resolv.conf etc/systemd/system/default.target
   bin/bash sbin/init usr/sbin/NetworkManager usr/bin/apt-get
-  usr/sbin/update-initramfs usr/local/bin/bat usr/local/bin/fd usr/lib/percent/firstboot-setup etc/systemd/system/percent-firstboot.service var/lib/dpkg/status
+  usr/sbin/update-initramfs usr/local/bin/bat usr/local/bin/fd usr/lib/percent/firstboot-setup etc/systemd/system/percent-firstboot.service var/lib/dpkg/status var/lib/dpkg/diversions
 )
 for path in "${required_paths[@]}"; do require_path "$path"; done
 
@@ -48,10 +48,14 @@ if awk -F: '$1 == "sudo" { found=1 } END { exit !found }' "$ROOTFS/etc/group"; t
 else
   fail "sudo administrative group is missing"
 fi
-if awk -F: '$1 == "root" && $2 ~ /^[!*]/ { locked=1 } END { exit !locked }' "$ROOTFS/etc/shadow"; then
-  pass "root password is locked in the build image"
+if [[ -r "$ROOTFS/etc/shadow" ]]; then
+  if awk -F: '$1 == "root" && $2 ~ /^[!*]/ { locked=1 } END { exit !locked }' "$ROOTFS/etc/shadow"; then
+    pass "root password is locked in the build image"
+  else
+    fail "root password must remain locked until first-boot setup"
+  fi
 else
-  fail "root password must remain locked until first-boot setup"
+  printf '[SKIP] cannot read %s as the current user; rerun with root to verify root-account locking\n' "$ROOTFS/etc/shadow"
 fi
 if awk -F: '$3 >= 1000 && $3 != 65534 && $7 !~ /(nologin|false)$/ { found=1 } END { exit !found }' "$ROOTFS/etc/passwd"; then
   fail "build image contains a default human login account"
@@ -59,6 +63,16 @@ else
   pass "no default human login account is embedded"
 fi
 
+if [[ -f "$ROOTFS/etc/os-release" && ! -L "$ROOTFS/etc/os-release" ]]; then
+  pass "Percent owns a regular /etc/os-release file"
+else
+  fail "/etc/os-release must be a regular Percent-owned file, not Debian's symlink"
+fi
+if awk 'NR % 3 == 1 { diverted=$0; if (getline > 0 && diverted == "/etc/os-release" && $0 == "/etc/os-release.debian") found=1 } END { exit !found }' "$ROOTFS/var/lib/dpkg/diversions"; then
+  pass "Debian /etc/os-release path is locally diverted"
+else
+  fail "dpkg-divert record for /etc/os-release is missing"
+fi
 grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "os-release ID"
 grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
 grep -qx 'PERCENT_CODENAME="astraea"' "$ROOTFS/etc/percent-release" && pass "Percent release codename" || fail "Percent release codename"
@@ -87,8 +101,12 @@ require_link etc/resolv.conf /run/systemd/resolve/stub-resolv.conf
 require_link etc/systemd/system/default.target /lib/systemd/system/multi-user.target
 require_link etc/systemd/system/multi-user.target.wants/percent-firstboot.service /etc/systemd/system/percent-firstboot.service
 [[ -x "$ROOTFS/usr/lib/percent/firstboot-setup" ]] && pass "executable first-boot setup program" || fail "first-boot setup program is not executable"
-grep -qx 'Before=getty.target' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot runs before login prompts" || fail "first-boot ordering"
+grep -qx 'Before=getty.target getty@tty1.service' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot runs before tty1 getty" || fail "first-boot ordering"
+grep -qx 'Restart=on-failure' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot retries after failure" || fail "first-boot retry policy"
+grep -qx 'RestartSec=5s' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot retry delay" || fail "first-boot retry delay"
 grep -qx 'TTYPath=/dev/console' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot uses system console" || fail "first-boot console"
+grep -qx 'After=percent-firstboot.service' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 waits for first-boot service" || fail "tty1 first-boot ordering"
+grep -qx 'ConditionPathExists=/var/lib/percent/firstboot-complete' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 waits for setup completion marker" || fail "tty1 completion gate"
 require_link usr/local/bin/bat /usr/bin/batcat
 require_link usr/local/bin/fd /usr/bin/fdfind
 
@@ -144,7 +162,7 @@ else
   fail "dpkg audit command failed: $audit_output"
 fi
 
-if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.lock.tsv" || -e "$PROJECT_ROOT/build/sbom.spdx.json" ]]; then
+if [[ "$ROOTFS" == "$PROJECT_ROOT/build/rootfs" ]] && { [[ -e "$PROJECT_ROOT/build/manifest.txt" ]] || [[ -e "$PROJECT_ROOT/build/packages.lock.tsv" ]] || [[ -e "$PROJECT_ROOT/build/sbom.spdx.json" ]]; }; then
   if [[ -s "$PROJECT_ROOT/build/manifest.txt" && -s "$PROJECT_ROOT/build/packages.lock.tsv" && -s "$PROJECT_ROOT/build/sbom.spdx.json" ]]; then
     expected_lock_sha="$(sed -n 's/^package_lock_sha256=//p' "$PROJECT_ROOT/build/manifest.txt" | head -n 1)"
     actual_lock_sha="$(sha256sum "$PROJECT_ROOT/build/packages.lock.tsv" | awk '{print $1}')"
@@ -180,7 +198,7 @@ if [[ -e "$PROJECT_ROOT/build/manifest.txt" || -e "$PROJECT_ROOT/build/packages.
     fail "build manifest, package lock, and SPDX SBOM must all exist and be non-empty"
   fi
 else
-  pass "package lock checks skipped for isolated validator fixture"
+  pass "build-artifact checks skipped for a non-build RootFS target"
 fi
 
 kernel_files=("$ROOTFS"/boot/vmlinuz-*)

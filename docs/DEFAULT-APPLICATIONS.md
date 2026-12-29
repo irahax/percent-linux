@@ -74,7 +74,7 @@ These remain candidates pending dependency, maintenance, accessibility, Wayland/
 Application selection must be tested against each supported session. A package that works in one compositor must not be assumed to work identically in all sessions.
 
 Initial desktop targets:
-- Percent Astraea 1.0.0 U N: Hyprland only.
+- Percent Astraea 0.1 U N: Hyprland only.
 - Percent Astraea 1.1.0 S N: Hyprland and Niri.
 - Future targets: Hyprland, Niri, MangoWM, and AwesomeWM on Xorg.
 

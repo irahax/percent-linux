@@ -31,7 +31,7 @@ This is a broad-support target, not a claim that every device ever manufactured 
 
 The default image includes firmware from Debian's `non-free-firmware` component and related `non-free` packages where required. The set follows Debian's PC and server recommendations, but packages are named explicitly because Percent installs its manifests with APT's `--no-install-recommends` option.
 
-Some devices require firmware that cannot legally be redistributed by Debian, firmware fetched under a vendor license, or a proprietary kernel driver. These are documented exceptions, not evidence that the general driver baseline should be minimal. The installer and release notes must disclose the included non-free firmware and offer a firmware-restricted option where practical.
+Some devices require firmware that cannot legally be redistributed by Debian, firmware fetched under a vendor license, or a proprietary kernel driver. These are documented exceptions, not evidence that the general driver baseline should be minimal. In particular, the legacy `firmware-ipw2x00` package is excluded from unattended installation because its Debian package requires a separate license acknowledgement; users with affected adapters may install it after reviewing the terms. Percent never auto-accepts license agreements. The installer and release notes must disclose the included non-free firmware and offer a firmware-restricted option where practical.
 
 ## Base versus %Shell
 

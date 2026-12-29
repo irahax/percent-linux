@@ -10,6 +10,7 @@ The Base System is the smallest coherent operating-system foundation from which 
 
 `config/packages.debian-base` lists packages supplied by Debian Trixie. Alongside the package manager, GNU/Linux userspace, systemd, NetworkManager, firmware, kernel fallback and boot tools, it provides a broad set of general-purpose utilities:
 
+- GNU foundation: Bash, Coreutils, Diffutils, Findutils, Gawk, Grep, Gzip, sed and tar. These provide the expected shell, file, text, search and archive utilities.
 - Shell and terminal workflow: Bash completion, Fish, Zsh, tmux, fzf, Starship, eza, bat, fd, ripgrep, zoxide and Neovim.
 - Everyday administration: Git, Lazygit, jq, rsync, file inspection, directory trees, archive tools and a terminal calculator.
 - Monitoring and diagnostics: btop, Fastfetch, ncdu, lsof, strace, lshw, dmidecode, lm-sensors, smartmontools and ACPI tools.
@@ -28,7 +29,9 @@ Bash remains the system's baseline shell. Fish and Zsh are installed as availabl
 
 The base also includes `systemd-zram-generator` for compressed RAM swap and enables the periodic `fstrim.timer` where the storage device supports discard. These provide system-level memory and storage maintenance without binding the image to a desktop.
 
-The Base System deliberately stops before the graphical session: PipeWire, WirePlumber, PulseAudio compatibility, desktop portals, Bluetooth tray/UI tools, polkit authentication agents, file managers, compositor helpers, games, screen recording and development toolchains belong in `%Shell` or optional profiles. `alsa-utils` is a diagnostic layer, not a complete audio server.
+The Base System deliberately stops before the graphical session: PipeWire, WirePlumber, PulseAudio compatibility, desktop portals, Bluetooth tray/UI tools, polkit authentication agents, file managers, compositor helpers, games, screen recording and development toolchains belong in `%Shell` or optional profiles. GCC, G++, Make, Binutils and the full `build-essential` toolchain are not installed by default; they belong in an optional development profile. `alsa-utils` is a diagnostic layer, not a complete audio server.
+
+The legacy `firmware-ipw2x00` package is intentionally not installed automatically because Debian's package requires a separate license acknowledgement. Owners of those legacy Intel wireless devices can review and install that package explicitly; Percent never pre-accepts firmware license terms.
 
 ### Percent-owned layer
 

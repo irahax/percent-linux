@@ -17,9 +17,13 @@ openssl
 bash
 coreutils
 dash
+diffutils
 findutils
+gawk
 grep
 gzip
+sed
+tar
 hostname
 login
 passwd
@@ -172,7 +176,6 @@ firmware-intel-graphics
 firmware-intel-misc
 firmware-intel-sound
 firmware-iwlwifi
-firmware-ipw2x00
 firmware-realtek
 firmware-atheros
 firmware-mediatek

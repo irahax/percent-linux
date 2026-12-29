@@ -12,17 +12,21 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// Percent palette. Cream and rose are added so text stays readable on the browns.
+// Percent palette. Text is plain terminal white, because all four brand
+// colors are too dark to read on the background.
 var (
 	cBg    = lipgloss.Color("#1A160F")
 	cPanel = lipgloss.Color("#30271E")
 	cLine  = lipgloss.Color("#4C4136")
 	cMuted = lipgloss.Color("#6D5E4F")
-	cSub   = lipgloss.Color("#A8957F")
-	cText  = lipgloss.Color("#EAE0D0")
-	cRose  = lipgloss.Color("#C9736B")
-	cWarn  = lipgloss.Color("#D9A05B")
+	cSub   = lipgloss.Color("7")
+	cText  = lipgloss.Color("15")
 )
+
+// alert marks destructive actions and errors.
+func alert(s string) string {
+	return lipgloss.NewStyle().Foreground(cText).Background(cMuted).Bold(true).Render(s)
+}
 
 func paint(c interface{ RGBA() (r, g, b, a uint32) }, s string) string {
 	return lipgloss.NewStyle().Foreground(c).Render(s)
@@ -34,7 +38,7 @@ var logo = []string{
 }
 
 func banner(phase int) string {
-	stops := []string{"#6D5E4F", "#8F6F5A", "#B0735F", "#C9736B", "#D99A80", "#EAE0D0", "#D99A80", "#C9736B", "#B0735F", "#8F6F5A"}
+	stops := []string{"#6D5E4F", "#6D5E4F", "15", "#6D5E4F"}
 	var rows []string
 	for _, row := range logo {
 		var b strings.Builder
@@ -548,13 +552,13 @@ func (m model) list(opts []string, marks []string) string {
 	for i := start; i < len(opts) && i < start+rows; i++ {
 		prefix, style := "  ", lipgloss.NewStyle().Foreground(cSub)
 		if i == m.cursor {
-			prefix, style = paint(cRose, "▌ "), lipgloss.NewStyle().Foreground(cText).Bold(true).Background(cPanel)
+			prefix, style = paint(cText, "▌ "), lipgloss.NewStyle().Foreground(cText).Bold(true).Background(cPanel)
 		}
 		box := ""
 		if marks != nil {
 			box = paint(cMuted, "[ ] ")
 			if slices.Contains(marks, opts[i]) {
-				box = paint(cRose, "[x] ")
+				box = paint(cText, "[x] ")
 			}
 		}
 		out = append(out, prefix+box+style.Render(opts[i]))
@@ -566,15 +570,15 @@ func (m model) list(opts []string, marks []string) string {
 func diskBar(d Disk, width, cursor int) string {
 	cells := []string{}
 	for range width {
-		cells = append(cells, paint(cLine, "░"))
+		cells = append(cells, paint(cPanel, "░"))
 	}
 	for i, p := range d.Parts {
 		if p.Delete || d.Size == 0 {
 			continue
 		}
-		c := []string{"#6D5E4F", "#C9736B", "#D9A05B", "#A8957F"}[i%4]
+		c := []string{"#6D5E4F", "#4C4136"}[i%2]
 		if i == cursor {
-			c = "#EAE0D0"
+			c = "15"
 		}
 		from := min(width-1, p.Start*width/d.Size)
 		to := min(width, max(from+1, (p.Start+p.Size)*width/d.Size))
@@ -587,7 +591,7 @@ func diskBar(d Disk, width, cursor int) string {
 
 func (m model) body(width int) string {
 	s := m.steps[m.idx]
-	head := lipgloss.NewStyle().Foreground(cRose).Bold(true).Render(s.title)
+	head := lipgloss.NewStyle().Foreground(cText).Bold(true).Render(s.title)
 	if s.help != "" {
 		head += "\n" + lipgloss.NewStyle().Foreground(cSub).Width(width).Render(s.help)
 	}
@@ -610,31 +614,31 @@ func (m model) body(width int) string {
 		if m.first != "" {
 			label = "again > "
 		}
-		b = paint(cRose, label) + paint(cText, v) + paint(cRose, "▏")
+		b = paint(cText, label) + paint(cText, v) + paint(cText, "▏")
 	case kParts:
 		d := m.cfg.Disk
 		rows := []string{paint(cText, fmt.Sprintf("%s  %s  %s", d.Path, d.Table, human(d.Size))), diskBar(d, width, m.cursor), ""}
 		for i, p := range d.Parts {
 			mark, c := "  ", cSub
 			if i == m.cursor {
-				mark, c = paint(cRose, "▌ "), cText
+				mark, c = paint(cText, "▌ "), cText
 			}
 			state := "keep"
 			switch {
 			case p.Delete:
-				state, c = "DELETE", cWarn
+				state = alert("DELETE")
 			case p.Bios:
 				state = "bios boot"
 			case !p.Existing:
 				state = "new"
 			case p.Format:
-				state, c = "FORMAT", cWarn
+				state = alert("FORMAT")
 			}
-			rows = append(rows, mark+paint(c, fmt.Sprintf("%-16s %10s %-6s %-10s %s", p.Path, human(p.Size), p.FS, p.Mount, state)))
+			rows = append(rows, mark+paint(c, fmt.Sprintf("%-16s %10s %-6s %-10s ", p.Path, human(p.Size), p.FS, p.Mount))+state)
 		}
 		rows = append(rows, "", paint(cMuted, "largest free region: "+human(d.LargestFree().Size)))
 		if m.editing() {
-			rows = append(rows, paint(cRose, sizePrompt+" ")+paint(cText, m.input+"▏"))
+			rows = append(rows, paint(cText, sizePrompt+" ")+paint(cText, m.input+"▏"))
 		}
 		b = strings.Join(rows, "\n")
 	case kReview:
@@ -648,7 +652,7 @@ func (m model) body(width int) string {
 		for _, p := range c.Disk.Parts {
 			switch {
 			case p.Delete:
-				rows = append(rows, paint(cWarn, "  DELETE "+p.Path+" "+human(p.Size)))
+				rows = append(rows, alert("  DELETE "+p.Path+" "+human(p.Size)))
 			case p.Mount != "":
 				rows = append(rows, fmt.Sprintf("  %s %s %s → %s", p.Path, human(p.Size), p.FS, p.Mount))
 			}
@@ -657,10 +661,10 @@ func (m model) body(width int) string {
 			fmt.Sprintf("user       %s@%s (%s)", c.Username, c.Hostname, c.Shell),
 			fmt.Sprintf("packages   %s", strings.Join(c.packages(), " ")))
 		if c.Mode == "erase" {
-			rows = append(rows, paint(cWarn, "ALL DATA on "+c.Disk.Path+" would be erased."))
+			rows = append(rows, alert("ALL DATA on "+c.Disk.Path+" would be erased."))
 		}
 		for _, p := range c.Problems() {
-			rows = append(rows, paint(cWarn, "✗ "+p))
+			rows = append(rows, alert("✗ "+p))
 		}
 		b = lipgloss.NewStyle().Foreground(cText).Width(width).Render(strings.Join(rows, "\n"))
 	}
@@ -694,15 +698,15 @@ func (m model) render() string {
 	}
 	inner := min(76, w-8)
 	done := (m.idx + 1) * 28 / len(m.steps)
-	progress := paint(cRose, strings.Repeat("━", done)) + paint(cLine, strings.Repeat("━", 28-done)) +
+	progress := paint(cText, strings.Repeat("━", done)) + paint(cLine, strings.Repeat("━", 28-done)) +
 		paint(cMuted, fmt.Sprintf("  %d/%d", m.idx+1, len(m.steps)))
 	top := lipgloss.JoinVertical(lipgloss.Center, banner(m.phase/2), paint(cSub, "dry run · nothing is written"), progress)
 
 	content := m.body(inner)
 	if m.err != "" {
-		content += "\n\n" + paint(cWarn, "✗ "+m.err)
+		content += "\n\n" + alert("✗ "+m.err)
 	} else if m.notice != "" && !m.editing() {
-		content += "\n\n" + paint(cRose, "✓ "+m.notice)
+		content += "\n\n" + paint(cText, "✓ "+m.notice)
 	}
 	// Clip so that the header and key hints stay on screen.
 	lines := strings.Split(content, "\n")

@@ -10,7 +10,7 @@ The shell must not be tightly coupled to one compositor. Compositor-specific ope
 
 | Percent release | Supported session target |
 |---|---|
-| Astraea 1.0.0 U N | Hyprland |
+| Astraea 0.1 (U N) | Hyprland |
 | Astraea 1.1.0 S N | Hyprland and Niri |
 | Future releases | Hyprland, Niri, MangoWM, AwesomeWM on Xorg |
 
@@ -28,7 +28,7 @@ The UI should consume a stable internal interface rather than call compositor-sp
 
 ### Hyprland
 
-Use the Hyprland IPC interfaces for compositor state and control. This is the first supported adapter for Astraea 1.0.0.
+Use the Hyprland IPC interfaces for compositor state and control. This is the first supported adapter target for the current Astraea 0.1 development release.
 
 ### Niri
 

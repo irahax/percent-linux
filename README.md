@@ -44,7 +44,7 @@ Percent is not classified as a rolling-release, stable-release, or hybrid-releas
 On a Debian 13 or compatible Linux build host:
 
 ```sh
-sudo apt install debootstrap make
+sudo apt install debootstrap debian-archive-keyring gpgv wget python3 make
 make check
 make rootfs
 make validate

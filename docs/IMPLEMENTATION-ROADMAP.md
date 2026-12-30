@@ -13,10 +13,12 @@ This roadmap separates written architecture from code that is implemented and va
 - [x] Kernel build script rejects missing baseline config options and removes stale package artifacts before building.
 - [x] Kernel artifacts include checksums and build provenance metadata.
 - [x] Rootfs validation script.
+- [x] Add AppArmor, PAM/logind session integration, Bluetooth, removable-storage authorization, power reporting, console keyboard support, ALSA UCM/topology and SOF firmware, zram swap, periodic TRIM, broad Debian PC/server firmware, printer/scanner, Thunderbolt, WWAN, camera, sensor and storage-device foundations to Base manifests.
+- [ ] Validate the expanded hardware package set against the pinned Debian snapshot and boot representative physical devices before declaring hardware coverage complete.
 - [x] Initial upstream kernel build script and CI workflow.
 - [x] Architecture documents for Aqua, system updates, rollback, desktop, and application selection.
-- [ ] Reproducible, successful rootfs build and artifact validation on CI (latest run pending).
-- [ ] Successful kernel package build and package inspection (script hardened; build not yet verified).
+- [x] Reproducible, successful RootFS build and artifact validation on CI (GitHub Actions run 52294298934 passed on 2026-12-28).
+- [ ] Successful kernel package build and package inspection (latest attempt stopped at generated-config validation; QEMU has not run).
 - [ ] Boot tests in virtual machines and on physical hardware.
 
 ## Milestone 1 — Base System completion
@@ -27,22 +29,27 @@ Priority: critical.
 - [x] Record source, manifest, and release metadata hashes in the rootfs build manifest.
 - [x] Normalize CI artifact ordering, ownership, timestamps, and gzip headers.
 - [x] Add a CI regression check that refuses to overwrite a non-empty rootfs target.
-- [ ] Validate the first-boot, network, resolver, and time services plus user/group, locale/timezone, machine-id generation, and DNS integration on the latest full CI run.
-- [ ] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty rootfs; tests are implemented, latest end-to-end result pending.
-- [ ] Validate the implemented console first-boot flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
+- [x] Validate first-boot account setup and rollback tests, plus RootFS network/resolver/time-service configuration, user/group, locale/timezone, machine-id, and DNS integration in CI. Full installed-system runtime testing remains a boot-test gate.
+- [x] Run CI tests for clean builds, interrupted-build cleanup, and refusal to overwrite a non-empty RootFS (GitHub Actions run 52294298934 passed).
+- [x] Validate the console first-boot account flow: create a non-root administrator, assign the `sudo` group, set its password, lock root password login, and roll back partial account creation on failure.
+- [x] Persist a first-boot pending-account journal and test recovery after an interrupted/power-loss-style setup.
+- [x] Gate tty1 getty on first-boot completion so a login prompt cannot race the setup service.
 - [x] Document the firmware policy for Debian `non-free` and `non-free-firmware` components, including disclosure and package review.
-- [x] Keep desktop applications out of the minimal base manifest; the base manifest contains system and terminal utilities only.
-- [ ] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
+- [x] Keep graphical desktop applications and session-only helpers out of the base manifest; include system services and non-graphical hardware foundations needed by the OS.
+- [x] Verify the dpkg package lock, SPDX 2.3 SBOM, source/build provenance, and artifact SHA-256 together in CI.
 
-Exit criteria: a clean snapshot-pinned CI rootfs build passes the full validator and runtime checks; first-boot account creation and rollback tests pass; package inventory, SBOM, provenance, and artifact checksum agree; and archive metadata normalization is verified. Full milestone sign-off remains blocked until the interrupted-build cleanup test and latest end-to-end CI run pass.
+Exit criteria: **met for the RootFS bootstrap milestone** by GitHub Actions run 52294298934 on 2026-12-28. The successful run built the snapshot-pinned RootFS, passed validation and first-boot/cleanup tests, and verified the package lock, SPDX SBOM, provenance, and artifact checksum. This certifies the reproducible RootFS artifact only; it is not a bootable ISO, installer, or proof of physical-hardware boot.
 
 ## Milestone 2 — Kernel and boot
 
 Priority: critical.
 
 - [ ] Verify the selected upstream LTS tag exists and pin its immutable commit and checksum.
-- [ ] Review Kconfig symbols and the generated .config; fail on unknown or unmet required options.
+- [ ] Validate the final generated .config after olddefconfig; CI exposed a Btrfs tristate mismatch, now being corrected.
+- [x] Pin one kernel local-version suffix and reject a generated release string other than the exact expected value.
+- [x] Replace upstream `x86_64_defconfig` as the generic build base with Debian's checksum-pinned amd64 distribution config, then apply the Percent hardware overlay.
 - [ ] Separate generic kernel configuration from optional hardware/firmware profiles.
+- [ ] Validate camera/UVC, touch/HID, I2C-HID, SD/MMC, Thunderbolt, USB Type-C, WWAN and VirtIO options against the generated Linux 7.3.11 configuration.
 - [ ] Build and inspect image, headers, modules, and Debian package dependencies.
 - [ ] Test initramfs generation and module loading.
 - [ ] Test BIOS/MBR and UEFI boot in disposable virtual machines.

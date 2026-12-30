@@ -34,10 +34,11 @@ required_paths=(
   etc/passwd etc/group etc/shadow
   usr/share/keyrings/debian-archive-keyring.gpg etc/ssl/certs/ca-certificates.crt
   usr/sbin/grub-install usr/sbin/grub-mkconfig usr/bin/lsinitramfs
-  usr/lib/systemd/systemd usr/bin/locale usr/bin/resolvectl usr/bin/which
+  usr/lib/systemd/systemd usr/sbin/aa-status usr/bin/locale usr/bin/resolvectl usr/bin/which
   etc/apt/sources.list.d/percent.sources etc/hostname etc/hosts
   etc/machine-id etc/locale.gen etc/default/locale etc/timezone
   etc/localtime etc/resolv.conf etc/systemd/system/default.target
+  etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf
   bin/bash sbin/init usr/sbin/NetworkManager usr/bin/apt-get
   usr/sbin/update-initramfs usr/local/bin/bat usr/local/bin/fd usr/lib/percent/firstboot-setup etc/systemd/system/percent-firstboot.service var/lib/dpkg/status
 )
@@ -63,6 +64,8 @@ grep -qx 'ID=percent' "$ROOTFS/etc/os-release" && pass "os-release ID" || fail "
 grep -qx 'VERSION_CODENAME=astraea' "$ROOTFS/etc/os-release" && pass "Astraea codename" || fail "Astraea codename"
 grep -qx 'PERCENT_CODENAME="astraea"' "$ROOTFS/etc/percent-release" && pass "Percent release codename" || fail "Percent release codename"
 grep -qx 'GRUB_DISTRIBUTOR="Percent Linux"' "$ROOTFS/etc/default/grub" && pass "GRUB distributor" || fail "GRUB distributor"
+grep -Fxq 'GRUB_CMDLINE_LINUX_DEFAULT="quiet apparmor=1 security=apparmor"' "$ROOTFS/etc/default/grub" && \
+  pass "AppArmor enabled on the kernel command line" || fail "AppArmor boot policy"
 grep -qx 'GRUB_DISABLE_OS_PROBER=true' "$ROOTFS/etc/default/grub" && pass "GRUB os-prober disabled by default" || fail "GRUB os-prober policy"
 grep -qx '\[main\]' "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" &&
   grep -qx 'dns=systemd-resolved' "$ROOTFS/etc/NetworkManager/conf.d/10-percent-dns.conf" &&
@@ -87,12 +90,14 @@ require_link etc/resolv.conf /run/systemd/resolve/stub-resolv.conf
 require_link etc/systemd/system/default.target /lib/systemd/system/multi-user.target
 require_link etc/systemd/system/multi-user.target.wants/percent-firstboot.service /etc/systemd/system/percent-firstboot.service
 [[ -x "$ROOTFS/usr/lib/percent/firstboot-setup" ]] && pass "executable first-boot setup program" || fail "first-boot setup program is not executable"
-grep -qx 'Before=getty.target' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot runs before login prompts" || fail "first-boot ordering"
+grep -qx 'Before=getty.target getty@tty1.service' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot is ordered before tty1 getty" || fail "first-boot ordering"
 grep -qx 'TTYPath=/dev/console' "$ROOTFS/etc/systemd/system/percent-firstboot.service" && pass "first-boot uses system console" || fail "first-boot console"
+grep -qx 'After=percent-firstboot.service' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 getty waits for first-boot" || fail "tty1 getty ordering"
+grep -qx 'ConditionPathExists=/var/lib/percent/firstboot-complete' "$ROOTFS/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" && pass "tty1 login is gated on first-boot completion" || fail "tty1 first-boot completion gate"
 require_link usr/local/bin/bat /usr/bin/batcat
 require_link usr/local/bin/fd /usr/bin/fdfind
 
-for unit in NetworkManager.service systemd-timesyncd.service systemd-resolved.service; do
+for unit in NetworkManager.service systemd-timesyncd.service systemd-resolved.service apparmor.service bluetooth.service fstrim.timer; do
   if find "$ROOTFS/etc/systemd/system" -type l \
       \( -lname "/lib/systemd/system/$unit" -o -lname "/usr/lib/systemd/system/$unit" \) \
       -print -quit | grep -q .; then

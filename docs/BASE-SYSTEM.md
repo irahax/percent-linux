@@ -10,7 +10,7 @@ The Base System is the smallest coherent operating-system foundation from which 
 
 `config/packages.debian-base` lists packages supplied by Debian Trixie. Alongside the package manager, GNU/Linux userspace, systemd, NetworkManager, firmware, kernel fallback and boot tools, it provides a broad set of general-purpose utilities:
 
-- Shell and terminal workflow: Bash completion, Fish, Zsh, tmux, fzf, Starship, eza, bat, fd, ripgrep, zoxide and Neovim.
+- Shell and terminal workflow: Bash completion, Fish, Zsh, tmux, fzf, Starship, eza, bat, fd, ripgrep, zoxide and Neovim. Fish receives the system-wide Percent Starship Pill preset; Bash remains the default login shell.
 - Everyday administration: Git, Lazygit, jq, rsync, file inspection, directory trees, archive tools and a terminal calculator.
 - Monitoring and diagnostics: btop, Fastfetch, ncdu, lsof, strace, lshw, dmidecode, lm-sensors, smartmontools and ACPI tools.
 - Network troubleshooting: DNS utilities, tracepath, traceroute, ethtool, iw and rfkill.
@@ -51,6 +51,12 @@ A complete rootfs build additionally requires a compatible Debian build host, ro
 make rootfs
 make validate
 ```
+
+## Fish and terminal prompt
+
+The base image installs a system-wide Starship Pill preset at `/etc/percent/starship.toml` and a Fish initializer at `/etc/fish/conf.d/percent-starship.fish`. The prompt follows the Ryoku Pill layout and behavior, with Percent palette roles and the `Ꙥ` prompt character. It includes the directory, Git branch, command duration, and success/error character states.
+
+Fish initializes Starship only for interactive sessions. Users can override `STARSHIP_CONFIG` in their own Fish configuration. This integration does not change the default login shell or replace user-owned Fish configuration.
 
 ## First-boot and account policy
 

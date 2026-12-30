@@ -18,15 +18,33 @@ TARGET_SAFE_TO_CLEAN=0
 
 cleanup() {
   local status=$?
-  local index all_unmounted=1
+  local index all_unmounted=1 cleanup_failed=0 mount_path
   trap - EXIT
+
   for ((index=${#MOUNT_POINTS[@]}-1; index>=0; index--)); do
-    umount -R "${MOUNT_POINTS[index]}" 2>/dev/null || true
+    mount_path="${MOUNT_POINTS[index]}"
+    if mountpoint -q "$mount_path" 2>/dev/null; then
+      if ! umount -R "$mount_path"; then
+        echo "Cleanup error: could not recursively unmount $mount_path." >&2
+        cleanup_failed=1
+      fi
+    fi
   done
+
   for virtual_fs in dev proc sys run; do
-    mountpoint -q "$TARGET/$virtual_fs" 2>/dev/null && all_unmounted=0
+    if mountpoint -q "$TARGET/$virtual_fs" 2>/dev/null; then
+      echo "Cleanup error: $TARGET/$virtual_fs is still mounted." >&2
+      all_unmounted=0
+    fi
   done
-  if (( status != 0 && TARGET_SAFE_TO_CLEAN == 1 && all_unmounted == 1 )); then
+
+  if (( cleanup_failed == 1 || all_unmounted == 0 )); then
+    echo "Retaining the RootFS target because mount cleanup was not confirmed: $TARGET" >&2
+    all_unmounted=0
+    (( status != 0 )) || status=1
+  fi
+
+  if (( status != 0 && TARGET_SAFE_TO_CLEAN == 1 && all_unmounted == 1 && cleanup_failed == 0 )); then
     rm -rf -- "$TARGET"
   fi
   exit "$status"
@@ -100,6 +118,11 @@ debootstrap --arch="$ARCHITECTURE" --variant=minbase --include=ca-certificates \
   --components="$COMPONENTS" --keyring="$KEYRING" \
   "$DEBIAN_SUITE" "$TARGET" "$SNAPSHOT_MAIN_URI"
 
+# Debian owns /etc/os-release through base-files. Divert its path before
+# installing Percent identity so future base-files upgrades preserve it.
+chroot "$TARGET" dpkg-divert --local --add --rename \
+  --divert /etc/os-release.debian /etc/os-release
+
 # Seed the target with the archive keyring used by its Signed-By source entry.
 install -D -m 0644 "$KEYRING" "$TARGET/usr/share/keyrings/debian-archive-keyring.gpg"
 
@@ -109,6 +132,8 @@ install -D -m 0644 "$ROOT_DIR/system/etc/percent-release" "$TARGET/etc/percent-r
 install -D -m 0644 "$ROOT_DIR/system/etc/default/grub" "$TARGET/etc/default/grub"
 install -D -m 0755 "$ROOT_DIR/system/usr/lib/percent/firstboot-setup" "$TARGET/usr/lib/percent/firstboot-setup"
 install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/percent-firstboot.service" "$TARGET/etc/systemd/system/percent-firstboot.service"
+install -D -m 0644 "$ROOT_DIR/system/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf" \
+  "$TARGET/etc/systemd/system/getty@tty1.service.d/10-percent-firstboot.conf"
 install -D -m 0644 "$ROOT_DIR/system/etc/NetworkManager/conf.d/10-percent-dns.conf" \
   "$TARGET/etc/NetworkManager/conf.d/10-percent-dns.conf"
 

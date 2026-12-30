@@ -123,6 +123,19 @@ firmware-linux-free
 firmware-linux-nonfree
 firmware-iwlwifi
 firmware-realtek
+firmware-atheros
+firmware-ath9k-htc
+firmware-brcm80211
+firmware-intel-graphics
+firmware-intel-sound
+firmware-sof-signed
+firmware-mediatek
+firmware-libertas
+firmware-nvidia-graphics
+firmware-qcom-soc
+firmware-ti-connectivity
+firmware-carl9170
+firmware-zd1211
 
 # Storage, encryption and filesystem support
 e2fsprogs
